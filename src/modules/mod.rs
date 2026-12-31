@@ -11,6 +11,7 @@ pub mod rewards; // Declare a submodule, like adding a new chapter to the projec
 
 use laravel::prelude::*; // Import code from another module, like grabbing tools from a toolbox
 
-pub fn routes(route: &mut Router) { // Define a function, like a reusable recipe of steps
+pub fn routes(route: &mut Router) {
+    // Define a function, like a reusable recipe of steps
     calculator::routes(route); // Execute this step, like running the next instruction in the recipe
 } // End of the code block, like closing the folder

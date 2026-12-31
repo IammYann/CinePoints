@@ -4,22 +4,26 @@ use serde_json::json; // Grab the tools we need from the toolbox, meaning we do 
 
 #[laravel::input] // Special label that gives Rust superpowers, meaning we do this step next
 // Data structure `WatchlistInput` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
-pub struct WatchlistInput { // Build a labeled lunchbox to hold data, meaning we do this step next
+pub struct WatchlistInput {
+    // Build a labeled lunchbox to hold data, meaning we do this step next
     pub drama_id: i64, // Make this visible outside this file, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
 
 #[laravel::query] // Special label that gives Rust superpowers, meaning we do this step next
 // Data structure `DramaQuery` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
-pub struct DramaQuery { // Build a labeled lunchbox to hold data, meaning we do this step next
+pub struct DramaQuery {
+    // Build a labeled lunchbox to hold data, meaning we do this step next
     pub q: Option<String>, // Make this visible outside this file, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
 
 // Async HTTP/service handler `genres`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
-pub async fn genres(_req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
+pub async fn genres(_req: Request) -> laravel::Result<Response> {
+    // Create a helper that can wait for slow tasks, meaning we do this step next
     #[derive(db::FromRow, serde::Serialize)] // Special label that gives Rust superpowers, meaning we do this step next
-// Data structure `GenreRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
-    struct GenreRow { // Build a labeled lunchbox to hold data, meaning we do this step next
-        id: i64, // Do this step, meaning we do this step next
+    // Data structure `GenreRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
+    struct GenreRow {
+        // Build a labeled lunchbox to hold data, meaning we do this step next
+        id: i64,      // Do this step, meaning we do this step next
         name: String, // Do this step, meaning we do this step next
         slug: String, // Do this step, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
@@ -34,25 +38,37 @@ pub async fn genres(_req: Request) -> laravel::Result<Response> { // Create a he
 } // Close the box for this step, meaning we do this step next
 
 // Async HTTP/service handler `dramas`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
-pub async fn dramas(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
+pub async fn dramas(req: Request) -> laravel::Result<Response> {
+    // Create a helper that can wait for slow tasks, meaning we do this step next
     #[derive(db::FromRow, serde::Serialize)] // Special label that gives Rust superpowers, meaning we do this step next
-// Data structure `DramaRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
-    struct DramaRow { // Build a labeled lunchbox to hold data, meaning we do this step next
-        id: i64, // Do this step, meaning we do this step next
-        title: String, // Do this step, meaning we do this step next
-        slug: String, // Do this step, meaning we do this step next
-        description: Option<String>, // Do this step, meaning we do this step next
+    // Data structure `DramaRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
+    struct DramaRow {
+        // Build a labeled lunchbox to hold data, meaning we do this step next
+        id: i64,                       // Do this step, meaning we do this step next
+        title: String,                 // Do this step, meaning we do this step next
+        slug: String,                  // Do this step, meaning we do this step next
+        description: Option<String>,   // Do this step, meaning we do this step next
         thumbnail_url: Option<String>, // Do this step, meaning we do this step next
-        is_premium: bool, // Do this step, meaning we do this step next
-        unlock_cost_points: i64, // Do this step, meaning we do this step next
+        is_premium: bool,              // Do this step, meaning we do this step next
+        unlock_cost_points: i64,       // Do this step, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 
     let mut q = db::table("dramas") // Do this step, meaning we do this step next
         .filter(col("is_published").eq(true)) // Do this step, meaning we do this step next
-        .select(["id", "title", "slug", "description", "thumbnail_url", "is_premium", "unlock_cost_points"]); // Only pick out these specific columns, meaning we do this step next
+        .select([
+            "id",
+            "title",
+            "slug",
+            "description",
+            "thumbnail_url",
+            "is_premium",
+            "unlock_cost_points",
+        ]); // Only pick out these specific columns, meaning we do this step next
 
-    if let Ok(query) = req.query::<DramaQuery>().await { // Ask a yes/no question before moving on, meaning we do this step next
-        if let Some(search) = query.q { // Ask a yes/no question before moving on, meaning we do this step next
+    if let Ok(query) = req.query::<DramaQuery>().await {
+        // Ask a yes/no question before moving on, meaning we do this step next
+        if let Some(search) = query.q {
+            // Ask a yes/no question before moving on, meaning we do this step next
             let pattern = format!("%{search}%"); // Save this info in a labeled sticky note, meaning we do this step next
             q = q.filter(col("title").like(pattern)); // Only look at rows that match this rule, meaning we do this step next
         } // Close the box for this step, meaning we do this step next
@@ -60,22 +76,26 @@ pub async fn dramas(req: Request) -> laravel::Result<Response> { // Create a hel
 
     let items: Vec<DramaRow> = q.order_by("id").get().await?; // Save this info in a labeled sticky note, meaning we do this step next
     let mut result = Vec::with_capacity(items.len()); // Save this info in a labeled sticky note, meaning we do this step next
-    for d in items { // Do this once for every item in the list, meaning we do this step next
+    for d in items {
+        // Do this once for every item in the list, meaning we do this step next
         let season_ids: Vec<i64> = db::table("seasons") // Do this step, meaning we do this step next
             .filter(col("drama_id").eq(d.id)) // Do this step, meaning we do this step next
             .select(["id"]) // Do this step, meaning we do this step next
             .get() // Grab every matching row in a list, meaning we do this step next
             .await?; // Wait patiently until the task finishes, meaning we do this step next
         let mut ep_count = 0_u64; // Save this info in a labeled sticky note, meaning we do this step next
-        for sid in &season_ids { // Do this once for every item in the list, meaning we do this step next
+        for sid in &season_ids {
+            // Do this once for every item in the list, meaning we do this step next
             ep_count += db::table("episodes") // Do this step, meaning we do this step next
                 .filter(col("season_id").eq(*sid)) // Do this step, meaning we do this step next
                 .count() // Count how many rows match, meaning we do this step next
                 .await?; // Wait patiently until the task finishes, meaning we do this step next
         } // Close the box for this step, meaning we do this step next
-        let content_type = if season_ids.len() > 1 || ep_count > 1 { // Save this info in a labeled sticky note, meaning we do this step next
+        let content_type = if season_ids.len() > 1 || ep_count > 1 {
+            // Save this info in a labeled sticky note, meaning we do this step next
             "series" // Do this step, meaning we do this step next
-        } else { // Do this step, meaning we do this step next
+        } else {
+            // Do this step, meaning we do this step next
             "show" // Do this step, meaning we do this step next
         }; // Close the box for this step, meaning we do this step next
         result.push(json!({ // Do this step, meaning we do this step next
@@ -93,38 +113,50 @@ pub async fn dramas(req: Request) -> laravel::Result<Response> { // Create a hel
 } // Close the box for this step, meaning we do this step next
 
 // Async HTTP/service handler `drama_detail`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
-pub async fn drama_detail(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
+pub async fn drama_detail(req: Request) -> laravel::Result<Response> {
+    // Create a helper that can wait for slow tasks, meaning we do this step next
     let user_id: i64 = crate::modules::auth::token::extract_user_id(&req) // Do this step, meaning we do this step next
         .unwrap_or(0); // Do this step, meaning we do this step next
     let slug = req.route("slug").unwrap_or_default(); // Grab the ID or name from the web address, meaning we do this step next
 
     #[derive(db::FromRow, serde::Serialize)] // Special label that gives Rust superpowers, meaning we do this step next
-// Data structure `DramaRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
-    struct DramaRow { // Build a labeled lunchbox to hold data, meaning we do this step next
-        id: i64, // Do this step, meaning we do this step next
-        title: String, // Do this step, meaning we do this step next
-        slug: String, // Do this step, meaning we do this step next
-        description: Option<String>, // Do this step, meaning we do this step next
+    // Data structure `DramaRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
+    struct DramaRow {
+        // Build a labeled lunchbox to hold data, meaning we do this step next
+        id: i64,                       // Do this step, meaning we do this step next
+        title: String,                 // Do this step, meaning we do this step next
+        slug: String,                  // Do this step, meaning we do this step next
+        description: Option<String>,   // Do this step, meaning we do this step next
         thumbnail_url: Option<String>, // Do this step, meaning we do this step next
-        is_premium: bool, // Do this step, meaning we do this step next
-        unlock_cost_points: i64, // Do this step, meaning we do this step next
+        is_premium: bool,              // Do this step, meaning we do this step next
+        unlock_cost_points: i64,       // Do this step, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 
     let drama: Option<DramaRow> = db::table("dramas") // Do this step, meaning we do this step next
         .filter(col("slug").eq(slug)) // Do this step, meaning we do this step next
-        .select(["id", "title", "slug", "description", "thumbnail_url", "is_premium", "unlock_cost_points"]) // Do this step, meaning we do this step next
+        .select([
+            "id",
+            "title",
+            "slug",
+            "description",
+            "thumbnail_url",
+            "is_premium",
+            "unlock_cost_points",
+        ]) // Do this step, meaning we do this step next
         .first() // Grab just the first matching row, meaning we do this step next
         .await?; // Wait patiently until the task finishes, meaning we do this step next
 
-    let Some(drama) = drama else { // Save this info in a labeled sticky note, meaning we do this step next
+    let Some(drama) = drama else {
+        // Save this info in a labeled sticky note, meaning we do this step next
         return Ok(Response::new(laravel::http::Json(json!({ "error": "drama not found" }))).with_status(404)); // Stop here and send this answer back right away, meaning we do this step next
     }; // Close the box for this step, meaning we do this step next
 
     #[derive(db::FromRow, serde::Serialize)] // Special label that gives Rust superpowers, meaning we do this step next
-// Data structure `SeasonRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
-    struct SeasonRow { // Build a labeled lunchbox to hold data, meaning we do this step next
-        id: i64, // Do this step, meaning we do this step next
-        season_number: i32, // Do this step, meaning we do this step next
+    // Data structure `SeasonRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
+    struct SeasonRow {
+        // Build a labeled lunchbox to hold data, meaning we do this step next
+        id: i64,               // Do this step, meaning we do this step next
+        season_number: i32,    // Do this step, meaning we do this step next
         title: Option<String>, // Do this step, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 
@@ -136,17 +168,19 @@ pub async fn drama_detail(req: Request) -> laravel::Result<Response> { // Create
         .await?; // Wait patiently until the task finishes, meaning we do this step next
 
     #[derive(db::FromRow, serde::Serialize)] // Special label that gives Rust superpowers, meaning we do this step next
-// Data structure `EpisodeRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
-    struct EpisodeRow { // Build a labeled lunchbox to hold data, meaning we do this step next
-        id: i64, // Do this step, meaning we do this step next
-        season_id: i64, // Do this step, meaning we do this step next
-        episode_number: i32, // Do this step, meaning we do this step next
-        title: String, // Do this step, meaning we do this step next
+    // Data structure `EpisodeRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
+    struct EpisodeRow {
+        // Build a labeled lunchbox to hold data, meaning we do this step next
+        id: i64,                  // Do this step, meaning we do this step next
+        season_id: i64,           // Do this step, meaning we do this step next
+        episode_number: i32,      // Do this step, meaning we do this step next
+        title: String,            // Do this step, meaning we do this step next
         hls_manifest_key: String, // Do this step, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 
     let mut episodes: Vec<EpisodeRow> = Vec::new(); // Save this info in a labeled sticky note, meaning we do this step next
-    for season in &seasons { // Do this once for every item in the list, meaning we do this step next
+    for season in &seasons {
+        // Do this once for every item in the list, meaning we do this step next
         let mut season_eps: Vec<EpisodeRow> = db::table("episodes") // Do this step, meaning we do this step next
             .filter(col("season_id").eq(season.id)) // Do this step, meaning we do this step next
             .select(["id", "season_id", "episode_number", "title", "hls_manifest_key"]) // Do this step, meaning we do this step next
@@ -158,9 +192,11 @@ pub async fn drama_detail(req: Request) -> laravel::Result<Response> { // Create
 
     let movie_url = episodes.first().map(|e| e.hls_manifest_key.clone()); // Save this info in a labeled sticky note, meaning we do this step next
     let first_ep_id = episodes.first().map(|e| e.id); // Save this info in a labeled sticky note, meaning we do this step next
-    let is_unlocked = if !drama.is_premium { // Save this info in a labeled sticky note, meaning we do this step next
+    let is_unlocked = if !drama.is_premium {
+        // Save this info in a labeled sticky note, meaning we do this step next
         true // Do this step, meaning we do this step next
-    } else if let (Some(ep_id), true) = (first_ep_id, user_id > 0) { // Do this step, meaning we do this step next
+    } else if let (Some(ep_id), true) = (first_ep_id, user_id > 0) {
+        // Do this step, meaning we do this step next
         db::table("episode_unlocks") // Do this step, meaning we do this step next
             .filter(col("user_id").eq(user_id)) // Do this step, meaning we do this step next
             .filter(col("episode_id").eq(ep_id)) // Do this step, meaning we do this step next
@@ -168,21 +204,25 @@ pub async fn drama_detail(req: Request) -> laravel::Result<Response> { // Create
             .first::<i64>() // Do this step, meaning we do this step next
             .await? // Wait patiently until the task finishes, meaning we do this step next
             .is_some() // Do this step, meaning we do this step next
-    } else { // Do this step, meaning we do this step next
+    } else {
+        // Do this step, meaning we do this step next
         false // Do this step, meaning we do this step next
     }; // Close the box for this step, meaning we do this step next
 
-    Ok(Response::new(laravel::http::Json(json!({ // Send the final answer back to the screen, meaning we do this step next
-        "drama": drama, // Do this step, meaning we do this step next
-        "seasons": seasons, // Do this step, meaning we do this step next
-        "episodes": episodes, // Do this step, meaning we do this step next
-        "movie_url": movie_url, // Do this step, meaning we do this step next
-        "is_unlocked": is_unlocked, // Do this step, meaning we do this step next
-    })))) // Do this step, meaning we do this step next
+    Ok(Response::new(laravel::http::Json(
+        json!({ // Send the final answer back to the screen, meaning we do this step next
+            "drama": drama, // Do this step, meaning we do this step next
+            "seasons": seasons, // Do this step, meaning we do this step next
+            "episodes": episodes, // Do this step, meaning we do this step next
+            "movie_url": movie_url, // Do this step, meaning we do this step next
+            "is_unlocked": is_unlocked, // Do this step, meaning we do this step next
+        }),
+    ))) // Do this step, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
 
 // Async HTTP/service handler `watchlist_index`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
-pub async fn watchlist_index(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
+pub async fn watchlist_index(req: Request) -> laravel::Result<Response> {
+    // Create a helper that can wait for slow tasks, meaning we do this step next
     let user_id = match crate::modules::auth::token::require_user_id(&req) {
         Ok(id) => id,
         Err(resp) => return Ok(resp),
@@ -198,7 +238,8 @@ pub async fn watchlist_index(req: Request) -> laravel::Result<Response> { // Cre
 } // Close the box for this step, meaning we do this step next
 
 // Async HTTP/service handler `watchlist_store`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
-pub async fn watchlist_store(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
+pub async fn watchlist_store(req: Request) -> laravel::Result<Response> {
+    // Create a helper that can wait for slow tasks, meaning we do this step next
     let user_id = match crate::modules::auth::token::require_user_id(&req) {
         Ok(id) => id,
         Err(resp) => return Ok(resp),
@@ -213,13 +254,16 @@ pub async fn watchlist_store(req: Request) -> laravel::Result<Response> { // Cre
         .await? // Wait for the async database call, like pausing until the answer comes back
         .is_some(); // Execute this step, like running the next instruction in the recipe
 
-    if !exists { // Conditional check, like asking a yes-or-no question before acting
+    if !exists {
+        // Conditional check, like asking a yes-or-no question before acting
         db::table("watchlist") // Execute this step, like running the next instruction in the recipe
-            .insert(values! { // Execute this step, like running the next instruction in the recipe
-                "user_id": user_id, // Execute this step, like running the next instruction in the recipe
-                "drama_id": input.drama_id, // Execute this step, like running the next instruction in the recipe
-                "created_at": laravel::time::Timestamp::now(), // Execute this step, like running the next instruction in the recipe
-            }) // Execute this step, like running the next instruction in the recipe
+            .insert(
+                values! { // Execute this step, like running the next instruction in the recipe
+                    "user_id": user_id, // Execute this step, like running the next instruction in the recipe
+                    "drama_id": input.drama_id, // Execute this step, like running the next instruction in the recipe
+                    "created_at": laravel::time::Timestamp::now(), // Execute this step, like running the next instruction in the recipe
+                },
+            ) // Execute this step, like running the next instruction in the recipe
             .await?; // Wait for the async database call, like pausing until the answer comes back
     } // End of the code block, like closing the folder
 
@@ -227,7 +271,8 @@ pub async fn watchlist_store(req: Request) -> laravel::Result<Response> { // Cre
 } // Close the box for this step, meaning we do this step next
 
 // Async HTTP/service handler `watchlist_destroy`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
-pub async fn watchlist_destroy(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
+pub async fn watchlist_destroy(req: Request) -> laravel::Result<Response> {
+    // Create a helper that can wait for slow tasks, meaning we do this step next
     let user_id = match crate::modules::auth::token::require_user_id(&req) {
         Ok(id) => id,
         Err(resp) => return Ok(resp),
@@ -243,18 +288,21 @@ pub async fn watchlist_destroy(req: Request) -> laravel::Result<Response> { // C
     Ok(Response::new(laravel::http::Json(json!({ "removed": true })))) // Do this step, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
 
-pub async fn continue_watching(req: Request) -> laravel::Result<Response> { // Define an async function, like a task that can wait for the database without freezing
+pub async fn continue_watching(req: Request) -> laravel::Result<Response> {
+    // Define an async function, like a task that can wait for the database without freezing
     let user_id: i64 = crate::modules::auth::token::extract_user_id(&req) // Execute this step, like running the next instruction in the recipe
         .unwrap_or(0); // Execute this step, like running the next instruction in the recipe
-    if user_id == 0 { // Conditional check, like asking a yes-or-no question before acting
+    if user_id == 0 {
+        // Conditional check, like asking a yes-or-no question before acting
         return Ok(Response::new(laravel::http::Json(json!({ "items": [] })))); // Execute this step, like running the next instruction in the recipe
     } // End of the code block, like closing the folder
 
     #[derive(db::FromRow)] // Attribute macro, like a sticky note giving Rust extra instructions
-    struct ProgressRow { // Define a struct, like a custom container with labeled fields
-        episode_id: i64, // Execute this step, like running the next instruction in the recipe
+    struct ProgressRow {
+        // Define a struct, like a custom container with labeled fields
+        episode_id: i64,       // Execute this step, like running the next instruction in the recipe
         position_seconds: i32, // Execute this step, like running the next instruction in the recipe
-        completed: bool, // Execute this step, like running the next instruction in the recipe
+        completed: bool,       // Execute this step, like running the next instruction in the recipe
     } // End of the code block, like closing the folder
 
     let rows: Vec<ProgressRow> = db::table("watch_progress") // Create a variable, like saving a value in a labeled box
@@ -266,7 +314,8 @@ pub async fn continue_watching(req: Request) -> laravel::Result<Response> { // D
 
     let mut items = Vec::new(); // Create a variable, like saving a value in a labeled box
     let mut seen_dramas = std::collections::HashSet::new(); // Create a variable, like saving a value in a labeled box
-    for r in rows.into_iter().rev() { // Execute this step, like running the next instruction in the recipe
+    for r in rows.into_iter().rev() {
+        // Execute this step, like running the next instruction in the recipe
         let season_id: Option<i64> = db::table("episodes") // Create a variable, like saving a value in a labeled box
             .filter(col("id").eq(r.episode_id)) // Filter rows, like saying only give me the ones that match
             .select(["season_id"]) // Select columns, like choosing which fields to read
@@ -279,31 +328,37 @@ pub async fn continue_watching(req: Request) -> laravel::Result<Response> { // D
             .first() // Execute this step, like running the next instruction in the recipe
             .await?; // Wait for the async database call, like pausing until the answer comes back
         let Some(did) = drama_id else { continue }; // Create a variable, like saving a value in a labeled box
-        if !seen_dramas.insert(did) { // Conditional check, like asking a yes-or-no question before acting
+        if !seen_dramas.insert(did) {
+            // Conditional check, like asking a yes-or-no question before acting
             continue; // Execute this step, like running the next instruction in the recipe
         } // End of the code block, like closing the folder
         #[derive(db::FromRow, serde::Serialize)] // Attribute macro, like a sticky note giving Rust extra instructions
-        struct DRow { // Define a struct, like a custom container with labeled fields
-            id: i64, // Execute this step, like running the next instruction in the recipe
-            title: String, // Execute this step, like running the next instruction in the recipe
-            slug: String, // Execute this step, like running the next instruction in the recipe
+        struct DRow {
+            // Define a struct, like a custom container with labeled fields
+            id: i64,                       // Execute this step, like running the next instruction in the recipe
+            title: String,                 // Execute this step, like running the next instruction in the recipe
+            slug: String,                  // Execute this step, like running the next instruction in the recipe
             thumbnail_url: Option<String>, // Execute this step, like running the next instruction in the recipe
         } // End of the code block, like closing the folder
         if let Some(d) = db::table("dramas") // Conditional check, like asking a yes-or-no question before acting
             .filter(col("id").eq(did)) // Filter rows, like saying only give me the ones that match
             .select(["id", "title", "slug", "thumbnail_url"]) // Select columns, like choosing which fields to read
             .first::<DRow>() // Execute this step, like running the next instruction in the recipe
-            .await? // Wait for the async database call, like pausing until the answer comes back
-        { // Start of a code block, like opening a folder for these steps
-            items.push(json!({ // Execute this step, like running the next instruction in the recipe
-                "drama_id": d.id, // Execute this step, like running the next instruction in the recipe
-                "title": d.title, // Execute this step, like running the next instruction in the recipe
-                "slug": d.slug, // Execute this step, like running the next instruction in the recipe
-                "thumbnail_url": d.thumbnail_url, // Execute this step, like running the next instruction in the recipe
-                "episode_id": r.episode_id, // Execute this step, like running the next instruction in the recipe
-                "position_seconds": r.position_seconds, // Execute this step, like running the next instruction in the recipe
-                "percent_played": if r.completed { 100 } else { 50 }, // Execute this step, like running the next instruction in the recipe
-            })); // Execute this step, like running the next instruction in the recipe
+            .await?
+        // Wait for the async database call, like pausing until the answer comes back
+        {
+            // Start of a code block, like opening a folder for these steps
+            items.push(
+                json!({ // Execute this step, like running the next instruction in the recipe
+                    "drama_id": d.id, // Execute this step, like running the next instruction in the recipe
+                    "title": d.title, // Execute this step, like running the next instruction in the recipe
+                    "slug": d.slug, // Execute this step, like running the next instruction in the recipe
+                    "thumbnail_url": d.thumbnail_url, // Execute this step, like running the next instruction in the recipe
+                    "episode_id": r.episode_id, // Execute this step, like running the next instruction in the recipe
+                    "position_seconds": r.position_seconds, // Execute this step, like running the next instruction in the recipe
+                    "percent_played": if r.completed { 100 } else { 50 }, // Execute this step, like running the next instruction in the recipe
+                }),
+            ); // Execute this step, like running the next instruction in the recipe
         } // End of the code block, like closing the folder
     } // End of the code block, like closing the folder
 

@@ -1,13 +1,19 @@
- use app::modules::points::expiry::expire_due_batches; // Import code from another module, like grabbing tools from a toolbox
-use app::modules::points::service::{ // Import code from another module, like grabbing tools from a toolbox
-    PointsError, create_wallet_for_user, credit_points, spend_points_fifo, // Execute this step, like running the next instruction in the recipe
+use app::modules::points::expiry::expire_due_batches; // Import code from another module, like grabbing tools from a toolbox
+use app::modules::points::service::{
+    // Import code from another module, like grabbing tools from a toolbox
+    PointsError,
+    create_wallet_for_user,
+    credit_points,
+    spend_points_fifo, // Execute this step, like running the next instruction in the recipe
 }; // End of the code block, like closing the folder
 use laravel::db::{self, col, values}; // Import code from another module, like grabbing tools from a toolbox
 use laravel::testing::prelude::*; // Import code from another module, like grabbing tools from a toolbox
 
-async fn seed_user_and_wallet(email: &str) -> (i64, i64) { // Define an async function, like a task that can wait for the database without freezing
+async fn seed_user_and_wallet(email: &str) -> (i64, i64) {
+    // Define an async function, like a task that can wait for the database without freezing
     let uid = db::table("users") // Create a variable, like saving a value in a labeled box
-        .insert_get_id( // Execute this step, like running the next instruction in the recipe
+        .insert_get_id(
+            // Execute this step, like running the next instruction in the recipe
             values! { // Execute this step, like running the next instruction in the recipe
                 "name": "Test User", // Execute this step, like running the next instruction in the recipe
                 "email": email, // Execute this step, like running the next instruction in the recipe
@@ -25,9 +31,11 @@ async fn seed_user_and_wallet(email: &str) -> (i64, i64) { // Define an async fu
     (uid, wid) // Execute this step, like running the next instruction in the recipe
 } // End of the code block, like closing the folder
 
-async fn seed_episode() -> i64 { // Define an async function, like a task that can wait for the database without freezing
+async fn seed_episode() -> i64 {
+    // Define an async function, like a task that can wait for the database without freezing
     let drama_id = db::table("dramas") // Create a variable, like saving a value in a labeled box
-        .insert_get_id( // Execute this step, like running the next instruction in the recipe
+        .insert_get_id(
+            // Execute this step, like running the next instruction in the recipe
             values! { // Execute this step, like running the next instruction in the recipe
                 "title": "Test Drama", // Execute this step, like running the next instruction in the recipe
                 "slug": format!("test-drama-{}", laravel::time::Timestamp::now().as_second()), // Execute this step, like running the next instruction in the recipe
@@ -39,7 +47,8 @@ async fn seed_episode() -> i64 { // Define an async function, like a task that c
         .unwrap() as i64; // Execute this step, like running the next instruction in the recipe
 
     let season_id = db::table("seasons") // Create a variable, like saving a value in a labeled box
-        .insert_get_id( // Execute this step, like running the next instruction in the recipe
+        .insert_get_id(
+            // Execute this step, like running the next instruction in the recipe
             values! { // Execute this step, like running the next instruction in the recipe
                 "drama_id": drama_id, // Execute this step, like running the next instruction in the recipe
                 "season_number": 1_i32, // Execute this step, like running the next instruction in the recipe
@@ -51,7 +60,8 @@ async fn seed_episode() -> i64 { // Define an async function, like a task that c
         .unwrap() as i64; // Execute this step, like running the next instruction in the recipe
 
     db::table("episodes") // Execute this step, like running the next instruction in the recipe
-        .insert_get_id( // Execute this step, like running the next instruction in the recipe
+        .insert_get_id(
+            // Execute this step, like running the next instruction in the recipe
             values! { // Execute this step, like running the next instruction in the recipe
                 "season_id": season_id, // Execute this step, like running the next instruction in the recipe
                 "episode_number": 1_i32, // Execute this step, like running the next instruction in the recipe
@@ -68,10 +78,12 @@ async fn seed_episode() -> i64 { // Define an async function, like a task that c
 } // End of the code block, like closing the folder
 
 #[laravel::test] // Attribute macro, like a sticky note giving Rust extra instructions
-async fn credit_exactly_to_daily_cap(_app: Application) { // Define an async function, like a task that can wait for the database without freezing
+async fn credit_exactly_to_daily_cap(_app: Application) {
+    // Define an async function, like a task that can wait for the database without freezing
     let (_uid, wid) = seed_user_and_wallet("cap_exact@gmail.com").await; // Create a variable, like saving a value in a labeled box
 
-    db::transaction(async |_| { // Execute this step, like running the next instruction in the recipe
+    db::transaction(async |_| {
+        // Execute this step, like running the next instruction in the recipe
         credit_points(wid, 100, "evt:exact:100", "Exact cap", None, true, 90) // Execute this step, like running the next instruction in the recipe
             .await // Wait for the async database call, like pausing until the answer comes back
             .map_err(|e| laravel::Error::msg(e.to_string())) // Execute this step, like running the next instruction in the recipe
@@ -99,10 +111,12 @@ async fn credit_exactly_to_daily_cap(_app: Application) { // Define an async fun
 } // End of the code block, like closing the folder
 
 #[laravel::test] // Attribute macro, like a sticky note giving Rust extra instructions
-async fn overflow_to_pending_above_daily_cap(_app: Application) { // Define an async function, like a task that can wait for the database without freezing
+async fn overflow_to_pending_above_daily_cap(_app: Application) {
+    // Define an async function, like a task that can wait for the database without freezing
     let (_uid, wid) = seed_user_and_wallet("cap_overflow@gmail.com").await; // Create a variable, like saving a value in a labeled box
 
-    db::transaction(async |_| { // Execute this step, like running the next instruction in the recipe
+    db::transaction(async |_| {
+        // Execute this step, like running the next instruction in the recipe
         credit_points(wid, 150, "evt:overflow:150", "Overflow cap", None, true, 90) // Execute this step, like running the next instruction in the recipe
             .await // Wait for the async database call, like pausing until the answer comes back
             .map_err(|e| laravel::Error::msg(e.to_string())) // Execute this step, like running the next instruction in the recipe
@@ -130,11 +144,14 @@ async fn overflow_to_pending_above_daily_cap(_app: Application) { // Define an a
 } // End of the code block, like closing the folder
 
 #[laravel::test] // Attribute macro, like a sticky note giving Rust extra instructions
-async fn duplicate_event_idempotency(_app: Application) { // Define an async function, like a task that can wait for the database without freezing
+async fn duplicate_event_idempotency(_app: Application) {
+    // Define an async function, like a task that can wait for the database without freezing
     let (_uid, wid) = seed_user_and_wallet("dup_event@gmail.com").await; // Create a variable, like saving a value in a labeled box
 
-    for _ in 0..2 { // Loop over items, like repeating these steps one by one
-        db::transaction(async |_| { // Execute this step, like running the next instruction in the recipe
+    for _ in 0..2 {
+        // Loop over items, like repeating these steps one by one
+        db::transaction(async |_| {
+            // Execute this step, like running the next instruction in the recipe
             credit_points(wid, 25, "evt:dup:1", "Duplicate test", None, true, 90) // Execute this step, like running the next instruction in the recipe
                 .await // Wait for the async database call, like pausing until the answer comes back
                 .map_err(|e| laravel::Error::msg(e.to_string())) // Execute this step, like running the next instruction in the recipe
@@ -154,11 +171,13 @@ async fn duplicate_event_idempotency(_app: Application) { // Define an async fun
 } // End of the code block, like closing the folder
 
 #[laravel::test] // Attribute macro, like a sticky note giving Rust extra instructions
-async fn insufficient_balance_rejected(_app: Application) { // Define an async function, like a task that can wait for the database without freezing
+async fn insufficient_balance_rejected(_app: Application) {
+    // Define an async function, like a task that can wait for the database without freezing
     let (uid, wid) = seed_user_and_wallet("insuff@gmail.com").await; // Create a variable, like saving a value in a labeled box
     let ep_id = seed_episode().await; // Create a variable, like saving a value in a labeled box
 
-    let res = db::transaction(async |_| { // Create a variable, like saving a value in a labeled box
+    let res = db::transaction(async |_| {
+        // Create a variable, like saving a value in a labeled box
         spend_points_fifo(uid, wid, ep_id, 60, "idem:insuff:1", "Unlock") // Execute this step, like running the next instruction in the recipe
             .await // Wait for the async database call, like pausing until the answer comes back
             .map_err(|e| laravel::Error::msg(e.to_string())) // Execute this step, like running the next instruction in the recipe
@@ -170,7 +189,8 @@ async fn insufficient_balance_rejected(_app: Application) { // Define an async f
 } // End of the code block, like closing the folder
 
 #[laravel::test] // Attribute macro, like a sticky note giving Rust extra instructions
-async fn frozen_wallet_blocks_credit_and_spend(_app: Application) { // Define an async function, like a task that can wait for the database without freezing
+async fn frozen_wallet_blocks_credit_and_spend(_app: Application) {
+    // Define an async function, like a task that can wait for the database without freezing
     let (uid, wid) = seed_user_and_wallet("frozen@gmail.com").await; // Create a variable, like saving a value in a labeled box
     let ep_id = seed_episode().await; // Create a variable, like saving a value in a labeled box
 
@@ -188,11 +208,13 @@ async fn frozen_wallet_blocks_credit_and_spend(_app: Application) { // Define an
 } // End of the code block, like closing the folder
 
 #[laravel::test] // Attribute macro, like a sticky note giving Rust extra instructions
-async fn concurrent_redemption_only_spends_once(_app: Application) { // Define an async function, like a task that can wait for the database without freezing
+async fn concurrent_redemption_only_spends_once(_app: Application) {
+    // Define an async function, like a task that can wait for the database without freezing
     let (uid, wid) = seed_user_and_wallet("concurrent@gmail.com").await; // Create a variable, like saving a value in a labeled box
     let ep_id = seed_episode().await; // Create a variable, like saving a value in a labeled box
 
-    db::transaction(async |_| { // Execute this step, like running the next instruction in the recipe
+    db::transaction(async |_| {
+        // Execute this step, like running the next instruction in the recipe
         credit_points(wid, 60, "evt:conc:seed", "Seed 60", None, true, 90) // Execute this step, like running the next instruction in the recipe
             .await // Wait for the async database call, like pausing until the answer comes back
             .map_err(|e| laravel::Error::msg(e.to_string())) // Execute this step, like running the next instruction in the recipe
@@ -200,12 +222,14 @@ async fn concurrent_redemption_only_spends_once(_app: Application) { // Define a
     .await // Wait for the async database call, like pausing until the answer comes back
     .unwrap(); // Execute this step, like running the next instruction in the recipe
 
-    let f1 = db::transaction(async |_| { // Create a variable, like saving a value in a labeled box
+    let f1 = db::transaction(async |_| {
+        // Create a variable, like saving a value in a labeled box
         spend_points_fifo(uid, wid, ep_id, 60, "idem:conc:a", "Unlock A") // Execute this step, like running the next instruction in the recipe
             .await // Wait for the async database call, like pausing until the answer comes back
             .map_err(|e| laravel::Error::msg(e.to_string())) // Execute this step, like running the next instruction in the recipe
     }); // End of the code block, like closing the folder
-    let f2 = db::transaction(async |_| { // Create a variable, like saving a value in a labeled box
+    let f2 = db::transaction(async |_| {
+        // Create a variable, like saving a value in a labeled box
         spend_points_fifo(uid, wid, ep_id, 60, "idem:conc:b", "Unlock B") // Execute this step, like running the next instruction in the recipe
             .await // Wait for the async database call, like pausing until the answer comes back
             .map_err(|e| laravel::Error::msg(e.to_string())) // Execute this step, like running the next instruction in the recipe
@@ -226,11 +250,13 @@ async fn concurrent_redemption_only_spends_once(_app: Application) { // Define a
 } // End of the code block, like closing the folder
 
 #[laravel::test] // Attribute macro, like a sticky note giving Rust extra instructions
-async fn fifo_expiry_order_spends_oldest_batch_first(_app: Application) { // Define an async function, like a task that can wait for the database without freezing
+async fn fifo_expiry_order_spends_oldest_batch_first(_app: Application) {
+    // Define an async function, like a task that can wait for the database without freezing
     let (uid, wid) = seed_user_and_wallet("fifo@gmail.com").await; // Create a variable, like saving a value in a labeled box
     let ep_id = seed_episode().await; // Create a variable, like saving a value in a labeled box
 
-    db::transaction(async |_| { // Execute this step, like running the next instruction in the recipe
+    db::transaction(async |_| {
+        // Execute this step, like running the next instruction in the recipe
         credit_points(wid, 40, "evt:fifo:1", "Batch 1", None, true, 10) // Execute this step, like running the next instruction in the recipe
             .await // Wait for the async database call, like pausing until the answer comes back
             .map_err(|e| laravel::Error::msg(e.to_string()))?; // Execute this step, like running the next instruction in the recipe
@@ -241,7 +267,8 @@ async fn fifo_expiry_order_spends_oldest_batch_first(_app: Application) { // Def
     .await // Wait for the async database call, like pausing until the answer comes back
     .unwrap(); // Execute this step, like running the next instruction in the recipe
 
-    db::transaction(async |_| { // Execute this step, like running the next instruction in the recipe
+    db::transaction(async |_| {
+        // Execute this step, like running the next instruction in the recipe
         spend_points_fifo(uid, wid, ep_id, 60, "idem:fifo:1", "Unlock") // Execute this step, like running the next instruction in the recipe
             .await // Wait for the async database call, like pausing until the answer comes back
             .map_err(|e| laravel::Error::msg(e.to_string())) // Execute this step, like running the next instruction in the recipe
@@ -261,19 +288,22 @@ async fn fifo_expiry_order_spends_oldest_batch_first(_app: Application) { // Def
 } // End of the code block, like closing the folder
 
 #[laravel::test] // Attribute macro, like a sticky note giving Rust extra instructions
-async fn expiry_exactly_at_cutoff(_app: Application) { // Define an async function, like a task that can wait for the database without freezing
+async fn expiry_exactly_at_cutoff(_app: Application) {
+    // Define an async function, like a task that can wait for the database without freezing
     let (_uid, wid) = seed_user_and_wallet("cutoff@gmail.com").await; // Create a variable, like saving a value in a labeled box
 
     let past = laravel::time::Timestamp::now() - std::time::Duration::from_secs(1); // Create a variable, like saving a value in a labeled box
     db::table("point_batches") // Execute this step, like running the next instruction in the recipe
-        .insert(values! { // Execute this step, like running the next instruction in the recipe
-            "wallet_id": wid, // Execute this step, like running the next instruction in the recipe
-            "initial_amount": 30_i64, // Execute this step, like running the next instruction in the recipe
-            "remaining_amount": 30_i64, // Execute this step, like running the next instruction in the recipe
-            "source_type": "earned", // Execute this step, like running the next instruction in the recipe
-            "expirable": true, // Execute this step, like running the next instruction in the recipe
-            "expires_at": past, // Execute this step, like running the next instruction in the recipe
-        }) // Execute this step, like running the next instruction in the recipe
+        .insert(
+            values! { // Execute this step, like running the next instruction in the recipe
+                "wallet_id": wid, // Execute this step, like running the next instruction in the recipe
+                "initial_amount": 30_i64, // Execute this step, like running the next instruction in the recipe
+                "remaining_amount": 30_i64, // Execute this step, like running the next instruction in the recipe
+                "source_type": "earned", // Execute this step, like running the next instruction in the recipe
+                "expirable": true, // Execute this step, like running the next instruction in the recipe
+                "expires_at": past, // Execute this step, like running the next instruction in the recipe
+            },
+        ) // Execute this step, like running the next instruction in the recipe
         .await // Wait for the async database call, like pausing until the answer comes back
         .unwrap(); // Execute this step, like running the next instruction in the recipe
     db::table("wallets") // Execute this step, like running the next instruction in the recipe
@@ -296,10 +326,12 @@ async fn expiry_exactly_at_cutoff(_app: Application) { // Define an async functi
 } // End of the code block, like closing the folder
 
 #[laravel::test] // Attribute macro, like a sticky note giving Rust extra instructions
-async fn referral_monthly_limit_caps_at_5(_app: Application) { // Define an async function, like a task that can wait for the database without freezing
+async fn referral_monthly_limit_caps_at_5(_app: Application) {
+    // Define an async function, like a task that can wait for the database without freezing
     let (referrer_id, ref_wid) = seed_user_and_wallet("referrer@gmail.com").await; // Create a variable, like saving a value in a labeled box
 
-    for i in 1..=6 { // Loop over items, like repeating these steps one by one
+    for i in 1..=6 {
+        // Loop over items, like repeating these steps one by one
         let (ref_uid, _) = seed_user_and_wallet(&format!("ref_{i}@gmail.com")).await; // Create a variable, like saving a value in a labeled box
         let month_start = format!("{}-01 00:00:00", laravel::time::Timestamp::now().format("%Y-%m")); // Create a variable, like saving a value in a labeled box
         let monthly_count = db::table("referrals") // Create a variable, like saving a value in a labeled box
@@ -309,25 +341,30 @@ async fn referral_monthly_limit_caps_at_5(_app: Application) { // Define an asyn
             .await // Wait for the async database call, like pausing until the answer comes back
             .unwrap(); // Execute this step, like running the next instruction in the recipe
 
-        if monthly_count < 5 { // Conditional check, like asking a yes-or-no question before acting
+        if monthly_count < 5 {
+            // Conditional check, like asking a yes-or-no question before acting
             db::table("referrals") // Execute this step, like running the next instruction in the recipe
-                .insert(values! { // Execute this step, like running the next instruction in the recipe
-                    "referrer_id": referrer_id, // Execute this step, like running the next instruction in the recipe
-                    "referred_user_id": ref_uid, // Execute this step, like running the next instruction in the recipe
-                    "points_awarded": 70_i64, // Execute this step, like running the next instruction in the recipe
-                    "created_at": laravel::time::Timestamp::now(), // Execute this step, like running the next instruction in the recipe
-                }) // Execute this step, like running the next instruction in the recipe
+                .insert(
+                    values! { // Execute this step, like running the next instruction in the recipe
+                        "referrer_id": referrer_id, // Execute this step, like running the next instruction in the recipe
+                        "referred_user_id": ref_uid, // Execute this step, like running the next instruction in the recipe
+                        "points_awarded": 70_i64, // Execute this step, like running the next instruction in the recipe
+                        "created_at": laravel::time::Timestamp::now(), // Execute this step, like running the next instruction in the recipe
+                    },
+                ) // Execute this step, like running the next instruction in the recipe
                 .await // Wait for the async database call, like pausing until the answer comes back
                 .unwrap(); // Execute this step, like running the next instruction in the recipe
-            db::transaction(async |_| { // Execute this step, like running the next instruction in the recipe
-                credit_points( // Execute this step, like running the next instruction in the recipe
+            db::transaction(async |_| {
+                // Execute this step, like running the next instruction in the recipe
+                credit_points(
+                    // Execute this step, like running the next instruction in the recipe
                     ref_wid, // Execute this step, like running the next instruction in the recipe
-                    70, // Execute this step, like running the next instruction in the recipe
+                    70,      // Execute this step, like running the next instruction in the recipe
                     &format!("ref:{referrer_id}:{ref_uid}"), // Execute this step, like running the next instruction in the recipe
                     "Referral bonus", // Execute this step, like running the next instruction in the recipe
-                    None, // Execute this step, like running the next instruction in the recipe
-                    true, // Execute this step, like running the next instruction in the recipe
-                    90, // Execute this step, like running the next instruction in the recipe
+                    None,             // Execute this step, like running the next instruction in the recipe
+                    true,             // Execute this step, like running the next instruction in the recipe
+                    90,               // Execute this step, like running the next instruction in the recipe
                 ) // Execute this step, like running the next instruction in the recipe
                 .await // Wait for the async database call, like pausing until the answer comes back
                 .map_err(|e| laravel::Error::msg(e.to_string())) // Execute this step, like running the next instruction in the recipe
@@ -346,7 +383,8 @@ async fn referral_monthly_limit_caps_at_5(_app: Application) { // Define an asyn
 } // End of the code block, like closing the folder
 
 #[laravel::test] // Attribute macro, like a sticky note giving Rust extra instructions
-async fn streak_resets_after_day_7_and_blocks_double_checkin(app: Application) { // Define an async function, like a task that can wait for the database without freezing
+async fn streak_resets_after_day_7_and_blocks_double_checkin(app: Application) {
+    // Define an async function, like a task that can wait for the database without freezing
     let (uid, _wid) = seed_user_and_wallet("streak@gmail.com").await; // Create a variable, like saving a value in a labeled box
 
     app.post("/api/v1/rewards/check-in") // Execute this step, like running the next instruction in the recipe

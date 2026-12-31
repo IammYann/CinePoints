@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
 use app::modules::calculator::models::Calculation;
-use app::modules::calculator::repositories::calculator_repository::{
-    BoxFuture, CalculatorRepository,
-};
+use app::modules::calculator::repositories::calculator_repository::{BoxFuture, CalculatorRepository};
 use app::modules::calculator::services::{CalculatorError, CalculatorService};
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -65,10 +63,7 @@ async fn calculator_service_performs_operations_with_mock_repo() {
     assert!(matches!(div_zero, Err(CalculatorError::DivisionByZero)));
 
     let bad_op = service.calculate("modulo", 9.0, 2.0).await;
-    assert!(matches!(
-        bad_op,
-        Err(CalculatorError::UnsupportedOperation(_))
-    ));
+    assert!(matches!(bad_op, Err(CalculatorError::UnsupportedOperation(_))));
 }
 
 #[laravel::test]

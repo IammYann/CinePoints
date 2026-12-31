@@ -2,8 +2,10 @@ use laravel::prelude::*; // Import code from another module, like grabbing tools
 
 use crate::modules::{admin, auth, catalogue, fraud, playback, reports, rewards}; // Import code from another module, like grabbing tools from a toolbox
 
-pub fn routes(route: &mut Router) { // Define the routes function, like setting up the receptionist desk
-    route.prefix("/v1").group(|v1| { // Group all routes under /v1, like putting them all in the /v1 hallway
+pub fn routes(route: &mut Router) {
+    // Define the routes function, like setting up the receptionist desk
+    route.prefix("/v1").group(|v1| {
+        // Group all routes under /v1, like putting them all in the /v1 hallway
         v1.post("/auth/register", auth::handlers::register); // Register a POST route, like letting the user send new data or trigger an action
         v1.post("/auth/verify-email", auth::handlers::verify_email); // Register a POST route, like letting the user send new data or trigger an action
         v1.post("/auth/login", auth::handlers::login); // Register a POST route, like letting the user send new data or trigger an action

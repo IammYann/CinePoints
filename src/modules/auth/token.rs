@@ -1,41 +1,52 @@
 use laravel::http::{Json, Request, Response}; // Import code from another module, like grabbing tools from a toolbox
 use serde_json::json;
 
-fn secret() -> String { // Define a function, like a reusable recipe of steps
+fn secret() -> String {
+    // Define a function, like a reusable recipe of steps
     let key = std::env::var("APP_KEY").expect("APP_KEY must be set");
     assert!(!key.trim().is_empty(), "APP_KEY must not be empty");
     key
 } // End of the code block, like closing the folder
 
-pub fn sign_user_id(user_id: i64) -> String { // Define a function, like a reusable recipe of steps
+pub fn sign_user_id(user_id: i64) -> String {
+    // Define a function, like a reusable recipe of steps
     let exp = laravel::time::Timestamp::now().as_second() + 7 * 86400; // Create a variable, like saving a value in a labeled box
     let payload = format!("{user_id}:{exp}"); // Create a variable, like saving a value in a labeled box
     let sig = simple_hmac(&secret(), &payload); // Create a variable, like saving a value in a labeled box
     format!("{payload}:{sig}") // Execute this step, like running the next instruction in the recipe
 } // End of the code block, like closing the folder
 
-pub fn verify_token(token: &str) -> Option<i64> { // Define a function, like a reusable recipe of steps
+pub fn verify_token(token: &str) -> Option<i64> {
+    // Define a function, like a reusable recipe of steps
     let parts: Vec<&str> = token.split(':').collect(); // Create a variable, like saving a value in a labeled box
-    if parts.len() != 3 { // Conditional check, like asking a yes-or-no question before acting
+    if parts.len() != 3 {
+        // Conditional check, like asking a yes-or-no question before acting
         return None; // Execute this step, like running the next instruction in the recipe
     } // End of the code block, like closing the folder
     let user_id: i64 = parts[0].parse().ok()?; // Create a variable, like saving a value in a labeled box
     let exp: i64 = parts[1].parse().ok()?; // Create a variable, like saving a value in a labeled box
-    if laravel::time::Timestamp::now().as_second() > exp { // Conditional check, like asking a yes-or-no question before acting
+    if laravel::time::Timestamp::now().as_second() > exp {
+        // Conditional check, like asking a yes-or-no question before acting
         return None; // Execute this step, like running the next instruction in the recipe
     } // End of the code block, like closing the folder
     let expected = simple_hmac(&secret(), &format!("{user_id}:{exp}")); // Create a variable, like saving a value in a labeled box
-    if parts[2] == expected { // Conditional check, like asking a yes-or-no question before acting
+    if parts[2] == expected {
+        // Conditional check, like asking a yes-or-no question before acting
         Some(user_id) // Execute this step, like running the next instruction in the recipe
-    } else { // Execute this step, like running the next instruction in the recipe
+    } else {
+        // Execute this step, like running the next instruction in the recipe
         None // Execute this step, like running the next instruction in the recipe
     } // End of the code block, like closing the folder
 } // End of the code block, like closing the folder
 
-pub fn extract_user_id(req: &Request) -> Option<i64> { // Define a function, like a reusable recipe of steps
-    if let Some(auth) = req.header("authorization") { // Conditional check, like asking a yes-or-no question before acting
-        if let Some(token) = auth.strip_prefix("Bearer ") { // Conditional check, like asking a yes-or-no question before acting
-            if let Some(uid) = verify_token(token.trim()) { // Conditional check, like asking a yes-or-no question before acting
+pub fn extract_user_id(req: &Request) -> Option<i64> {
+    // Define a function, like a reusable recipe of steps
+    if let Some(auth) = req.header("authorization") {
+        // Conditional check, like asking a yes-or-no question before acting
+        if let Some(token) = auth.strip_prefix("Bearer ") {
+            // Conditional check, like asking a yes-or-no question before acting
+            if let Some(uid) = verify_token(token.trim()) {
+                // Conditional check, like asking a yes-or-no question before acting
                 return Some(uid); // Execute this step, like running the next instruction in the recipe
             } // End of the code block, like closing the folder
         } // End of the code block, like closing the folder
@@ -45,8 +56,7 @@ pub fn extract_user_id(req: &Request) -> Option<i64> { // Define a function, lik
 
 pub fn require_user_id(req: &Request) -> Result<i64, Response> {
     extract_user_id(req).ok_or_else(|| {
-        Response::new(Json(json!({ "error": "Unauthorized" })))
-            .with_status(laravel::http::StatusCode::UNAUTHORIZED)
+        Response::new(Json(json!({ "error": "Unauthorized" }))).with_status(laravel::http::StatusCode::UNAUTHORIZED)
     })
 }
 
@@ -91,18 +101,17 @@ pub fn hmac_sha256_hex(key: &[u8], data: &[u8]) -> String {
 
 fn sha256(data: &[u8]) -> [u8; 32] {
     const K: [u32; 64] = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98,
+        0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786,
+        0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8,
+        0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+        0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819,
+        0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a,
+        0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
+        0xc67178f2,
     ];
     let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-        0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
     ];
 
     let bit_len = (data.len() as u64) * 8;
@@ -127,7 +136,11 @@ fn sha256(data: &[u8]) -> [u8; 32] {
         for i in 0..64 {
             let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
             let ch = (e & f) ^ ((!e) & g);
-            let temp1 = hh.wrapping_add(s1).wrapping_add(ch).wrapping_add(K[i]).wrapping_add(w[i]);
+            let temp1 = hh
+                .wrapping_add(s1)
+                .wrapping_add(ch)
+                .wrapping_add(K[i])
+                .wrapping_add(w[i]);
             let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
             let maj = (a & b) ^ (a & c) ^ (b & c);
             let temp2 = s0.wrapping_add(maj);

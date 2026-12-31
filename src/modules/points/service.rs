@@ -6,10 +6,12 @@ use super::models::{EntryType, RedemptionResult}; // Grab the tools we need from
 
 #[derive(Debug, Error)] // Special label that gives Rust superpowers, meaning we do this step next
 // Enum `PointsError` representing a fixed set of possible values., meaning we do this step next
-pub enum PointsError { // Make a multiple-choice list, meaning we do this step next
+pub enum PointsError {
+    // Make a multiple-choice list, meaning we do this step next
     #[error("wallet not found")] // Special label that gives Rust superpowers, meaning we do this step next
     WalletNotFound, // Do this step, meaning we do this step next
-    #[error("wallet is frozen due to suspended account")] // Special label that gives Rust superpowers, meaning we do this step next
+    #[error("wallet is frozen due to suspended account")]
+    // Special label that gives Rust superpowers, meaning we do this step next
     WalletFrozen, // Do this step, meaning we do this step next
     #[error("insufficient points balance")] // Special label that gives Rust superpowers, meaning we do this step next
     InsufficientBalance, // Do this step, meaning we do this step next
@@ -19,47 +21,56 @@ pub enum PointsError { // Make a multiple-choice list, meaning we do this step n
     Database(String), // Do this step, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
 
-impl From<laravel::Error> for PointsError { // Teach this lunchbox how to do tricks, meaning we do this step next
-    fn from(err: laravel::Error) -> Self { // Create a helper, meaning we do this step next
+impl From<laravel::Error> for PointsError {
+    // Teach this lunchbox how to do tricks, meaning we do this step next
+    fn from(err: laravel::Error) -> Self {
+        // Create a helper, meaning we do this step next
         Self::Database(err.to_string()) // Do this step, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
 
 #[derive(db::FromRow)] // Special label that gives Rust superpowers, meaning we do this step next
 // Data structure `WalletLockRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
-struct WalletLockRow { // Build a labeled lunchbox to hold data, meaning we do this step next
-    available_balance: i64, // Do this step, meaning we do this step next
+struct WalletLockRow {
+    // Build a labeled lunchbox to hold data, meaning we do this step next
+    available_balance: i64,                      // Do this step, meaning we do this step next
     frozen_at: Option<laravel::time::Timestamp>, // Do this step, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
 
 #[derive(db::FromRow)] // Special label that gives Rust superpowers, meaning we do this step next
 // Data structure `BatchRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
-struct BatchRow { // Build a labeled lunchbox to hold data, meaning we do this step next
-    id: i64, // Do this step, meaning we do this step next
+struct BatchRow {
+    // Build a labeled lunchbox to hold data, meaning we do this step next
+    id: i64,               // Do this step, meaning we do this step next
     remaining_amount: i64, // Do this step, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
 
 #[derive(db::FromRow)] // Special label that gives Rust superpowers, meaning we do this step next
 // Data structure `ExistingRedemptionRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
-struct ExistingRedemptionRow { // Build a labeled lunchbox to hold data, meaning we do this step next
-    id: i64, // Do this step, meaning we do this step next
+struct ExistingRedemptionRow {
+    // Build a labeled lunchbox to hold data, meaning we do this step next
+    id: i64,           // Do this step, meaning we do this step next
     points_spent: i64, // Do this step, meaning we do this step next
-    status: String, // Do this step, meaning we do this step next
+    status: String,    // Do this step, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
 
 // Async HTTP/service handler `create_wallet_for_user`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
-pub async fn create_wallet_for_user(user_id: i64) -> Result<i64, PointsError> { // Create a helper that can wait for slow tasks, meaning we do this step next
+pub async fn create_wallet_for_user(user_id: i64) -> Result<i64, PointsError> {
+    // Create a helper that can wait for slow tasks, meaning we do this step next
     if let Some(id) = db::table("wallets") // Do this step, meaning we do this step next
         .filter(col("user_id").eq(user_id)) // Do this step, meaning we do this step next
         .select(["id"]) // Do this step, meaning we do this step next
         .first::<i64>() // Do this step, meaning we do this step next
-        .await? // Wait patiently until the task finishes, meaning we do this step next
-    { // Open the box for this step, meaning we do this step next
+        .await?
+    // Wait patiently until the task finishes, meaning we do this step next
+    {
+        // Open the box for this step, meaning we do this step next
         return Ok(id); // Stop here and send this answer back right away, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 
     let id = db::table("wallets") // Do this step, meaning we do this step next
-        .insert_get_id( // Write a brand-new line in the notebook, meaning we do this step next
+        .insert_get_id(
+            // Write a brand-new line in the notebook, meaning we do this step next
             values! { // Do this step, meaning we do this step next
                 "user_id": user_id, // Do this step, meaning we do this step next
                 "available_balance": 0_i64, // Do this step, meaning we do this step next
@@ -73,21 +84,25 @@ pub async fn create_wallet_for_user(user_id: i64) -> Result<i64, PointsError> { 
 } // Close the box for this step, meaning we do this step next
 
 // Async HTTP/service handler `credit_points`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
-pub async fn credit_points( // Create a helper that can wait for slow tasks, meaning we do this step next
-    wallet_id: i64, // Do this step, meaning we do this step next
-    amount: i64, // Do this step, meaning we do this step next
-    event_id: &str, // Do this step, meaning we do this step next
-    reason: &str, // Do this step, meaning we do this step next
+pub async fn credit_points(
+    // Create a helper that can wait for slow tasks, meaning we do this step next
+    wallet_id: i64,       // Do this step, meaning we do this step next
+    amount: i64,          // Do this step, meaning we do this step next
+    event_id: &str,       // Do this step, meaning we do this step next
+    reason: &str,         // Do this step, meaning we do this step next
     rule_id: Option<i64>, // Do this step, meaning we do this step next
-    expirable: bool, // Do this step, meaning we do this step next
-    expiry_days: i64, // Do this step, meaning we do this step next
-) -> Result<i64, PointsError> { // Do this step, meaning we do this step next
+    expirable: bool,      // Do this step, meaning we do this step next
+    expiry_days: i64,     // Do this step, meaning we do this step next
+) -> Result<i64, PointsError> {
+    // Do this step, meaning we do this step next
     if let Some(ledger_id) = db::table("point_ledger") // Do this step, meaning we do this step next
         .filter(col("event_id").eq(event_id)) // Do this step, meaning we do this step next
         .select(["id"]) // Do this step, meaning we do this step next
         .first::<i64>() // Do this step, meaning we do this step next
-        .await? // Wait patiently until the task finishes, meaning we do this step next
-    { // Open the box for this step, meaning we do this step next
+        .await?
+    // Wait patiently until the task finishes, meaning we do this step next
+    {
+        // Open the box for this step, meaning we do this step next
         return Ok(ledger_id); // Stop here and send this answer back right away, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 
@@ -99,7 +114,8 @@ pub async fn credit_points( // Create a helper that can wait for slow tasks, mea
         .await? // Wait patiently until the task finishes, meaning we do this step next
         .ok_or(PointsError::WalletNotFound)?; // Do this step, meaning we do this step next
 
-    if wallet.frozen_at.is_some() { // Ask a yes/no question before moving on, meaning we do this step next
+    if wallet.frozen_at.is_some() {
+        // Ask a yes/no question before moving on, meaning we do this step next
         return Err(PointsError::WalletFrozen); // Stop here and send this answer back right away, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 
@@ -130,14 +146,16 @@ pub async fn credit_points( // Create a helper that can wait for slow tasks, mea
     let immediate = amount.min(remaining_cap); // Create a variable, like saving a value in a labeled box
     let overflow = amount - immediate; // Create a variable, like saving a value in a labeled box
 
-    if overflow > 0 { // Conditional check, like asking a yes-or-no question before acting
+    if overflow > 0 {
+        // Conditional check, like asking a yes-or-no question before acting
         db::table("wallets") // Execute this step, like running the next instruction in the recipe
             .filter(col("id").eq(wallet_id)) // Filter rows, like saying only give me the ones that match
             .increment("pending_balance", overflow) // Execute this step, like running the next instruction in the recipe
             .await?; // Wait for the async database call, like pausing until the answer comes back
     } // End of the code block, like closing the folder
 
-    if immediate <= 0 { // Conditional check, like asking a yes-or-no question before acting
+    if immediate <= 0 {
+        // Conditional check, like asking a yes-or-no question before acting
         let ledger_id = db::table("point_ledger")
             .insert_get_id(
                 values! {
@@ -162,7 +180,8 @@ pub async fn credit_points( // Create a helper that can wait for slow tasks, mea
     let expires_at = laravel::time::Timestamp::now() + std::time::Duration::from_secs((expiry_days * 86400) as u64); // Save this info in a labeled sticky note, meaning we do this step next
 
     let batch_id = db::table("point_batches") // Do this step, meaning we do this step next
-        .insert_get_id( // Write a brand-new line in the notebook, meaning we do this step next
+        .insert_get_id(
+            // Write a brand-new line in the notebook, meaning we do this step next
             values! { // Do this step, meaning we do this step next
                 "wallet_id": wallet_id, // Do this step, meaning we do this step next
                 "rule_id": rule_id, // Do this step, meaning we do this step next
@@ -182,7 +201,8 @@ pub async fn credit_points( // Create a helper that can wait for slow tasks, mea
         .await?; // Wait patiently until the task finishes, meaning we do this step next
 
     let ledger_id = db::table("point_ledger") // Do this step, meaning we do this step next
-        .insert_get_id( // Write a brand-new line in the notebook, meaning we do this step next
+        .insert_get_id(
+            // Write a brand-new line in the notebook, meaning we do this step next
             values! { // Do this step, meaning we do this step next
                 "wallet_id": wallet_id, // Do this step, meaning we do this step next
                 "entry_type": EntryType::Earned.as_str(), // Do this step, meaning we do this step next
@@ -203,14 +223,16 @@ pub async fn credit_points( // Create a helper that can wait for slow tasks, mea
 } // Close the box for this step, meaning we do this step next
 
 // Async HTTP/service handler `spend_points_fifo`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
-pub async fn spend_points_fifo( // Create a helper that can wait for slow tasks, meaning we do this step next
-    user_id: i64, // Do this step, meaning we do this step next
-    wallet_id: i64, // Do this step, meaning we do this step next
-    episode_id: i64, // Do this step, meaning we do this step next
-    amount: i64, // Do this step, meaning we do this step next
+pub async fn spend_points_fifo(
+    // Create a helper that can wait for slow tasks, meaning we do this step next
+    user_id: i64,          // Do this step, meaning we do this step next
+    wallet_id: i64,        // Do this step, meaning we do this step next
+    episode_id: i64,       // Do this step, meaning we do this step next
+    amount: i64,           // Do this step, meaning we do this step next
     idempotency_key: &str, // Do this step, meaning we do this step next
-    reason: &str, // Do this step, meaning we do this step next
-) -> Result<RedemptionResult, PointsError> { // Do this step, meaning we do this step next
+    reason: &str,          // Do this step, meaning we do this step next
+) -> Result<RedemptionResult, PointsError> {
+    // Do this step, meaning we do this step next
     let existing: Option<ExistingRedemptionRow> = db::table("redemptions") // Do this step, meaning we do this step next
         .filter(col("idempotency_key").eq(idempotency_key)) // Do this step, meaning we do this step next
         .select(["id", "points_spent", "status"]) // Do this step, meaning we do this step next
@@ -225,20 +247,24 @@ pub async fn spend_points_fifo( // Create a helper that can wait for slow tasks,
         .await? // Wait patiently until the task finishes, meaning we do this step next
         .ok_or(PointsError::WalletNotFound)?; // Do this step, meaning we do this step next
 
-    if let Some(redemption) = existing { // Ask a yes/no question before moving on, meaning we do this step next
-        return Ok(RedemptionResult { // Stop here and send this answer back right away, meaning we do this step next
+    if let Some(redemption) = existing {
+        // Ask a yes/no question before moving on, meaning we do this step next
+        return Ok(RedemptionResult {
+            // Stop here and send this answer back right away, meaning we do this step next
             redemption_id: redemption.id, // Do this step, meaning we do this step next
-            episode_id, // Do this step, meaning we do this step next
+            episode_id,                   // Do this step, meaning we do this step next
             points_spent: redemption.points_spent, // Do this step, meaning we do this step next
             balance_after: wallet.available_balance, // Do this step, meaning we do this step next
-            status: redemption.status, // Do this step, meaning we do this step next
+            status: redemption.status,    // Do this step, meaning we do this step next
         }); // Close the box for this step, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 
-    if wallet.frozen_at.is_some() { // Ask a yes/no question before moving on, meaning we do this step next
+    if wallet.frozen_at.is_some() {
+        // Ask a yes/no question before moving on, meaning we do this step next
         return Err(PointsError::WalletFrozen); // Stop here and send this answer back right away, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
-    if wallet.available_balance < amount { // Ask a yes/no question before moving on, meaning we do this step next
+    if wallet.available_balance < amount {
+        // Ask a yes/no question before moving on, meaning we do this step next
         return Err(PointsError::InsufficientBalance); // Stop here and send this answer back right away, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 
@@ -253,8 +279,10 @@ pub async fn spend_points_fifo( // Create a helper that can wait for slow tasks,
         .await?; // Wait patiently until the task finishes, meaning we do this step next
 
     let mut remaining_to_deduct = amount; // Save this info in a labeled sticky note, meaning we do this step next
-    for batch in batches { // Do this once for every item in the list, meaning we do this step next
-        if remaining_to_deduct <= 0 { // Ask a yes/no question before moving on, meaning we do this step next
+    for batch in batches {
+        // Do this once for every item in the list, meaning we do this step next
+        if remaining_to_deduct <= 0 {
+            // Ask a yes/no question before moving on, meaning we do this step next
             break; // Do this step, meaning we do this step next
         } // Close the box for this step, meaning we do this step next
         let deduct = remaining_to_deduct.min(batch.remaining_amount); // Save this info in a labeled sticky note, meaning we do this step next
@@ -276,19 +304,22 @@ pub async fn spend_points_fifo( // Create a helper that can wait for slow tasks,
 
     let event_id = format!("redeem:{idempotency_key}"); // Save this info in a labeled sticky note, meaning we do this step next
     db::table("point_ledger") // Do this step, meaning we do this step next
-        .insert(values! { // Write a brand-new line in the notebook, meaning we do this step next
-            "wallet_id": wallet_id, // Do this step, meaning we do this step next
-            "entry_type": EntryType::Spent.as_str(), // Do this step, meaning we do this step next
-            "amount": -amount, // Do this step, meaning we do this step next
-            "balance_before": balance_before, // Do this step, meaning we do this step next
-            "balance_after": balance_after, // Do this step, meaning we do this step next
-            "event_id": event_id.as_str(), // Do this step, meaning we do this step next
-            "reason": reason, // Do this step, meaning we do this step next
-        }) // Do this step, meaning we do this step next
+        .insert(
+            values! { // Write a brand-new line in the notebook, meaning we do this step next
+                "wallet_id": wallet_id, // Do this step, meaning we do this step next
+                "entry_type": EntryType::Spent.as_str(), // Do this step, meaning we do this step next
+                "amount": -amount, // Do this step, meaning we do this step next
+                "balance_before": balance_before, // Do this step, meaning we do this step next
+                "balance_after": balance_after, // Do this step, meaning we do this step next
+                "event_id": event_id.as_str(), // Do this step, meaning we do this step next
+                "reason": reason, // Do this step, meaning we do this step next
+            },
+        ) // Do this step, meaning we do this step next
         .await?; // Wait patiently until the task finishes, meaning we do this step next
 
     let redemption_id = db::table("redemptions") // Do this step, meaning we do this step next
-        .insert_get_id( // Write a brand-new line in the notebook, meaning we do this step next
+        .insert_get_id(
+            // Write a brand-new line in the notebook, meaning we do this step next
             values! { // Do this step, meaning we do this step next
                 "user_id": user_id, // Do this step, meaning we do this step next
                 "wallet_id": wallet_id, // Do this step, meaning we do this step next
@@ -302,36 +333,43 @@ pub async fn spend_points_fifo( // Create a helper that can wait for slow tasks,
         .await?; // Wait patiently until the task finishes, meaning we do this step next
 
     db::table("episode_unlocks") // Do this step, meaning we do this step next
-        .insert(values! { // Write a brand-new line in the notebook, meaning we do this step next
-            "user_id": user_id, // Do this step, meaning we do this step next
-            "episode_id": episode_id, // Do this step, meaning we do this step next
-            "redemption_id": redemption_id as i64, // Do this step, meaning we do this step next
-        }) // Do this step, meaning we do this step next
+        .insert(
+            values! { // Write a brand-new line in the notebook, meaning we do this step next
+                "user_id": user_id, // Do this step, meaning we do this step next
+                "episode_id": episode_id, // Do this step, meaning we do this step next
+                "redemption_id": redemption_id as i64, // Do this step, meaning we do this step next
+            },
+        ) // Do this step, meaning we do this step next
         .await?; // Wait patiently until the task finishes, meaning we do this step next
 
-    Ok(RedemptionResult { // Do this step, meaning we do this step next
+    Ok(RedemptionResult {
+        // Do this step, meaning we do this step next
         redemption_id: redemption_id as i64, // Do this step, meaning we do this step next
-        episode_id, // Do this step, meaning we do this step next
-        points_spent: amount, // Do this step, meaning we do this step next
-        balance_after, // Do this step, meaning we do this step next
-        status: "completed".to_string(), // Do this step, meaning we do this step next
+        episode_id,                          // Do this step, meaning we do this step next
+        points_spent: amount,                // Do this step, meaning we do this step next
+        balance_after,                       // Do this step, meaning we do this step next
+        status: "completed".to_string(),     // Do this step, meaning we do this step next
     }) // Do this step, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
 
 // Async HTTP/service handler `reverse_points`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
-pub async fn reverse_points( // Create a helper that can wait for slow tasks, meaning we do this step next
-    wallet_id: i64, // Do this step, meaning we do this step next
-    amount: i64, // Do this step, meaning we do this step next
-    event_id: &str, // Do this step, meaning we do this step next
-    reason: &str, // Do this step, meaning we do this step next
+pub async fn reverse_points(
+    // Create a helper that can wait for slow tasks, meaning we do this step next
+    wallet_id: i64,                 // Do this step, meaning we do this step next
+    amount: i64,                    // Do this step, meaning we do this step next
+    event_id: &str,                 // Do this step, meaning we do this step next
+    reason: &str,                   // Do this step, meaning we do this step next
     related_ledger_id: Option<i64>, // Do this step, meaning we do this step next
-) -> Result<i64, PointsError> { // Do this step, meaning we do this step next
+) -> Result<i64, PointsError> {
+    // Do this step, meaning we do this step next
     if let Some(ledger_id) = db::table("point_ledger") // Do this step, meaning we do this step next
         .filter(col("event_id").eq(event_id)) // Do this step, meaning we do this step next
         .select(["id"]) // Do this step, meaning we do this step next
         .first::<i64>() // Do this step, meaning we do this step next
-        .await? // Wait patiently until the task finishes, meaning we do this step next
-    { // Open the box for this step, meaning we do this step next
+        .await?
+    // Wait patiently until the task finishes, meaning we do this step next
+    {
+        // Open the box for this step, meaning we do this step next
         return Ok(ledger_id); // Stop here and send this answer back right away, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 
@@ -351,7 +389,8 @@ pub async fn reverse_points( // Create a helper that can wait for slow tasks, me
         .await?; // Wait patiently until the task finishes, meaning we do this step next
 
     let ledger_id = db::table("point_ledger") // Do this step, meaning we do this step next
-        .insert_get_id( // Write a brand-new line in the notebook, meaning we do this step next
+        .insert_get_id(
+            // Write a brand-new line in the notebook, meaning we do this step next
             values! { // Do this step, meaning we do this step next
                 "wallet_id": wallet_id, // Do this step, meaning we do this step next
                 "entry_type": EntryType::Reversed.as_str(), // Do this step, meaning we do this step next

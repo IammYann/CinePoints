@@ -6,23 +6,26 @@ use crate::modules::points::service::{create_wallet_for_user, credit_points}; //
 
 #[laravel::input] // Special label that gives Rust superpowers, meaning we do this step next
 // Data structure `RegisterInput` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
-pub struct RegisterInput { // Build a labeled lunchbox to hold data, meaning we do this step next
-    pub name: String, // Make this visible outside this file, meaning we do this step next
-    pub email: String, // Make this visible outside this file, meaning we do this step next
-    pub password: String, // Make this visible outside this file, meaning we do this step next
+pub struct RegisterInput {
+    // Build a labeled lunchbox to hold data, meaning we do this step next
+    pub name: String,             // Make this visible outside this file, meaning we do this step next
+    pub email: String,            // Make this visible outside this file, meaning we do this step next
+    pub password: String,         // Make this visible outside this file, meaning we do this step next
     pub timezone: Option<String>, // Make this visible outside this file, meaning we do this step next
     pub referral_code: Option<String>, // Execute this step, like running the next instruction in the recipe
 } // Close the box for this step, meaning we do this step next
 
 #[laravel::input] // Special label that gives Rust superpowers, meaning we do this step next
 // Data structure `LoginInput` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
-pub struct LoginInput { // Build a labeled lunchbox to hold data, meaning we do this step next
-    pub email: String, // Make this visible outside this file, meaning we do this step next
+pub struct LoginInput {
+    // Build a labeled lunchbox to hold data, meaning we do this step next
+    pub email: String,    // Make this visible outside this file, meaning we do this step next
     pub password: String, // Make this visible outside this file, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
 
 #[laravel::input] // Attribute macro, like a sticky note giving Rust extra instructions
-pub struct VerifyEmailInput { // Define a struct, like a custom container with labeled fields
+pub struct VerifyEmailInput {
+    // Define a struct, like a custom container with labeled fields
     pub email: Option<String>,
     pub otp: Option<String>,
     pub token: Option<String>,
@@ -30,7 +33,8 @@ pub struct VerifyEmailInput { // Define a struct, like a custom container with l
 
 #[laravel::input] // Special label that gives Rust superpowers, meaning we do this step next
 // Data structure `UpdateProfileInput` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
-pub struct UpdateProfileInput { // Build a labeled lunchbox to hold data, meaning we do this step next
+pub struct UpdateProfileInput {
+    // Build a labeled lunchbox to hold data, meaning we do this step next
     pub name: Option<String>, // Make this visible outside this file, meaning we do this step next
     pub timezone: Option<String>, // Make this visible outside this file, meaning we do this step next
     pub referral_code: Option<String>, // Execute this step, like running the next instruction in the recipe
@@ -57,7 +61,11 @@ fn b64_encode(input: &[u8]) -> String {
         let b2 = if chunk.len() > 2 { chunk[2] as usize } else { 0 };
         out.push(TBL[b0 >> 2] as char);
         out.push(TBL[((b0 & 3) << 4) | (b1 >> 4)] as char);
-        out.push(if chunk.len() > 1 { TBL[((b1 & 15) << 2) | (b2 >> 6)] as char } else { '=' });
+        out.push(if chunk.len() > 1 {
+            TBL[((b1 & 15) << 2) | (b2 >> 6)] as char
+        } else {
+            '='
+        });
         out.push(if chunk.len() > 2 { TBL[b2 & 63] as char } else { '=' });
     }
     out
@@ -167,19 +175,21 @@ pub async fn register(req: Request) -> laravel::Result<Response> {
 }
 
 // Async HTTP/service handler `login`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
-pub async fn login(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
+pub async fn login(req: Request) -> laravel::Result<Response> {
+    // Create a helper that can wait for slow tasks, meaning we do this step next
     let input: LoginInput = req.json()?; // Unpack the box of data the user sent us, meaning we do this step next
 
     #[derive(db::FromRow)] // Special label that gives Rust superpowers, meaning we do this step next
-// Data structure `UserRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
-    struct UserRow { // Build a labeled lunchbox to hold data, meaning we do this step next
-        id: i64, // Do this step, meaning we do this step next
-        name: String, // Do this step, meaning we do this step next
-        email: String, // Do this step, meaning we do this step next
+    // Data structure `UserRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
+    struct UserRow {
+        // Build a labeled lunchbox to hold data, meaning we do this step next
+        id: i64,          // Do this step, meaning we do this step next
+        name: String,     // Do this step, meaning we do this step next
+        email: String,    // Do this step, meaning we do this step next
         password: String, // Do this step, meaning we do this step next
         timezone: String, // Do this step, meaning we do this step next
-        role: String, // Do this step, meaning we do this step next
-        status: String, // Do this step, meaning we do this step next
+        role: String,     // Do this step, meaning we do this step next
+        status: String,   // Do this step, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 
     let user: Option<UserRow> = db::table("users") // Do this step, meaning we do this step next
@@ -188,45 +198,51 @@ pub async fn login(req: Request) -> laravel::Result<Response> { // Create a help
         .first() // Grab just the first matching row, meaning we do this step next
         .await?; // Wait patiently until the task finishes, meaning we do this step next
 
-    let Some(user) = user else { // Save this info in a labeled sticky note, meaning we do this step next
+    let Some(user) = user else {
+        // Save this info in a labeled sticky note, meaning we do this step next
         return Ok(Response::new(laravel::http::Json(json!({ "error": "invalid credentials" }))).with_status(401)); // Stop here and send this answer back right away, meaning we do this step next
     }; // Close the box for this step, meaning we do this step next
 
-    if !laravel::hash::check(&input.password, &user.password).await { // Ask a yes/no question before moving on, meaning we do this step next
+    if !laravel::hash::check(&input.password, &user.password).await {
+        // Ask a yes/no question before moving on, meaning we do this step next
         return Ok(Response::new(laravel::http::Json(json!({ "error": "invalid credentials" }))).with_status(401)); // Stop here and send this answer back right away, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 
     let auth_token = crate::modules::auth::token::sign_user_id(user.id); // Create a variable, like saving a value in a labeled box
 
-    Ok(Response::new(laravel::http::Json(json!({ // Send the final answer back to the screen, meaning we do this step next
-        "token": auth_token, // Execute this step, like running the next instruction in the recipe
-        "user": { // Do this step, meaning we do this step next
-            "id": user.id, // Do this step, meaning we do this step next
-            "name": user.name, // Do this step, meaning we do this step next
-            "email": user.email, // Do this step, meaning we do this step next
-            "timezone": user.timezone, // Do this step, meaning we do this step next
-            "role": user.role, // Do this step, meaning we do this step next
-            "status": user.status, // Do this step, meaning we do this step next
-        } // Close the box for this step, meaning we do this step next
-    })))) // Do this step, meaning we do this step next
+    Ok(Response::new(laravel::http::Json(
+        json!({ // Send the final answer back to the screen, meaning we do this step next
+            "token": auth_token, // Execute this step, like running the next instruction in the recipe
+            "user": { // Do this step, meaning we do this step next
+                "id": user.id, // Do this step, meaning we do this step next
+                "name": user.name, // Do this step, meaning we do this step next
+                "email": user.email, // Do this step, meaning we do this step next
+                "timezone": user.timezone, // Do this step, meaning we do this step next
+                "role": user.role, // Do this step, meaning we do this step next
+                "status": user.status, // Do this step, meaning we do this step next
+            } // Close the box for this step, meaning we do this step next
+        }),
+    ))) // Do this step, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
 
 // Async HTTP/service handler `profile`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
-pub async fn profile(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
+pub async fn profile(req: Request) -> laravel::Result<Response> {
+    // Create a helper that can wait for slow tasks, meaning we do this step next
     let user_id = match crate::modules::auth::token::require_user_id(&req) {
         Ok(id) => id,
         Err(resp) => return Ok(resp),
     };
 
     #[derive(db::FromRow, serde::Serialize)] // Special label that gives Rust superpowers, meaning we do this step next
-// Data structure `ProfileRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
-    struct ProfileRow { // Build a labeled lunchbox to hold data, meaning we do this step next
-        id: i64, // Do this step, meaning we do this step next
-        name: String, // Do this step, meaning we do this step next
-        email: String, // Do this step, meaning we do this step next
+    // Data structure `ProfileRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
+    struct ProfileRow {
+        // Build a labeled lunchbox to hold data, meaning we do this step next
+        id: i64,          // Do this step, meaning we do this step next
+        name: String,     // Do this step, meaning we do this step next
+        email: String,    // Do this step, meaning we do this step next
         timezone: String, // Do this step, meaning we do this step next
-        role: String, // Do this step, meaning we do this step next
-        status: String, // Do this step, meaning we do this step next
+        role: String,     // Do this step, meaning we do this step next
+        status: String,   // Do this step, meaning we do this step next
         ab_group: String, // Do this step, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 
@@ -236,27 +252,31 @@ pub async fn profile(req: Request) -> laravel::Result<Response> { // Create a he
         .first() // Grab just the first matching row, meaning we do this step next
         .await?; // Wait patiently until the task finishes, meaning we do this step next
 
-    match user { // Pick the right path based on what happened, meaning we do this step next
+    match user {
+        // Pick the right path based on what happened, meaning we do this step next
         Some(u) => Ok(Response::new(laravel::http::Json(json!(u)))), // Do this step, meaning we do this step next
         None => Ok(Response::new(laravel::http::Json(json!({ "error": "user not found" }))).with_status(404)), // Do this step, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
 
 // Async HTTP/service handler `update_profile`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
-pub async fn update_profile(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
+pub async fn update_profile(req: Request) -> laravel::Result<Response> {
+    // Create a helper that can wait for slow tasks, meaning we do this step next
     let user_id = match crate::modules::auth::token::require_user_id(&req) {
         Ok(id) => id,
         Err(resp) => return Ok(resp),
     };
     let input: UpdateProfileInput = req.json()?; // Unpack the box of data the user sent us, meaning we do this step next
 
-    if let Some(name) = input.name { // Ask a yes/no question before moving on, meaning we do this step next
+    if let Some(name) = input.name {
+        // Ask a yes/no question before moving on, meaning we do this step next
         db::table("users") // Do this step, meaning we do this step next
             .filter(col("id").eq(user_id)) // Do this step, meaning we do this step next
             .update(values! { "name": name.as_str() }) // Do this step, meaning we do this step next
             .await?; // Wait patiently until the task finishes, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
-    if let Some(tz) = input.timezone { // Ask a yes/no question before moving on, meaning we do this step next
+    if let Some(tz) = input.timezone {
+        // Ask a yes/no question before moving on, meaning we do this step next
         db::table("users") // Do this step, meaning we do this step next
             .filter(col("id").eq(user_id)) // Do this step, meaning we do this step next
             .update(values! { "timezone": tz.as_str() }) // Do this step, meaning we do this step next
@@ -281,7 +301,10 @@ pub async fn verify_email(req: Request) -> laravel::Result<Response> {
         p.attempts = p.attempts.saturating_add(1);
         if p.attempts >= 5 {
             let _ = laravel::cache::forget(&key).await;
-            return Ok(Response::new(laravel::http::Json(json!({ "error": "Too many failed OTP attempts. Please register again." }))).with_status(429));
+            return Ok(Response::new(laravel::http::Json(
+                json!({ "error": "Too many failed OTP attempts. Please register again." }),
+            ))
+            .with_status(429));
         }
         laravel::cache::put(&key, &p, std::time::Duration::from_secs(900)).await?;
         return Ok(Response::new(laravel::http::Json(json!({ "error": "Invalid OTP code" }))).with_status(400));
@@ -356,17 +379,9 @@ pub async fn verify_email(req: Request) -> laravel::Result<Response> {
                                 .await?
                             {
                                 let event_id = format!("referral:{ref_id}:{uid}");
-                                credit_points(
-                                    ref_wallet_id,
-                                    70,
-                                    &event_id,
-                                    "Referral bonus",
-                                    None,
-                                    true,
-                                    90,
-                                )
-                                .await
-                                .map_err(|e| laravel::Error::msg(e.to_string()))?;
+                                credit_points(ref_wallet_id, 70, &event_id, "Referral bonus", None, true, 90)
+                                    .await
+                                    .map_err(|e| laravel::Error::msg(e.to_string()))?;
 
                                 db::table("referrals")
                                     .insert(values! {
