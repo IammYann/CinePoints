@@ -386,6 +386,11 @@ async fn referral_monthly_limit_caps_at_5(_app: Application) {
 async fn streak_resets_after_day_7_and_blocks_double_checkin(app: Application) {
     // Define an async function, like a task that can wait for the database without freezing
     let (uid, _wid) = seed_user_and_wallet("streak@gmail.com").await; // Create a variable, like saving a value in a labeled box
+    if std::env::var("APP_KEY").is_err() {
+        unsafe {
+            std::env::set_var("APP_KEY", "test-app-key-for-ci");
+        }
+    }
     let tok = app::modules::auth::token::sign_user_id(uid);
 
     app.post("/api/v1/rewards/check-in") // Execute this step, like running the next instruction in the recipe
