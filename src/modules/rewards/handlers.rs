@@ -53,10 +53,10 @@ struct AdViewRow { // Build a labeled lunchbox to hold data, meaning we do this 
 
 // Async HTTP/service handler `wallet_summary`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
 pub async fn wallet_summary(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
-    let user_id: i64 = req // Save this info in a labeled sticky note, meaning we do this step next
-        .header("x-user-id") // Do this step, meaning we do this step next
-        .and_then(|v| v.parse().ok()) // Do this step, meaning we do this step next
-        .unwrap_or(1); // Do this step, meaning we do this step next
+    let user_id = match crate::modules::auth::token::require_user_id(&req) {
+        Ok(id) => id,
+        Err(resp) => return Ok(resp),
+    };
 
     let wallet: Option<WalletRow> = db::table("wallets") // Do this step, meaning we do this step next
         .filter(col("user_id").eq(user_id)) // Do this step, meaning we do this step next
@@ -179,10 +179,10 @@ pub async fn wallet_summary(req: Request) -> laravel::Result<Response> { // Crea
 
 // Async HTTP/service handler `wallet_history`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
 pub async fn wallet_history(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
-    let user_id: i64 = req // Save this info in a labeled sticky note, meaning we do this step next
-        .header("x-user-id") // Do this step, meaning we do this step next
-        .and_then(|v| v.parse().ok()) // Do this step, meaning we do this step next
-        .unwrap_or(1); // Do this step, meaning we do this step next
+    let user_id = match crate::modules::auth::token::require_user_id(&req) {
+        Ok(id) => id,
+        Err(resp) => return Ok(resp),
+    };
 
     let wallet_id: Option<i64> = db::table("wallets") // Do this step, meaning we do this step next
         .filter(col("user_id").eq(user_id)) // Do this step, meaning we do this step next
@@ -204,6 +204,7 @@ pub async fn wallet_history(req: Request) -> laravel::Result<Response> { // Crea
         balance_after: i64, // Do this step, meaning we do this step next
         event_id: String, // Do this step, meaning we do this step next
         reason: String, // Do this step, meaning we do this step next
+        created_at: Option<laravel::time::Timestamp>,
     } // Close the box for this step, meaning we do this step next
 
     let rows: Vec<Row> = db::table("point_ledger") // Do this step, meaning we do this step next
@@ -216,6 +217,7 @@ pub async fn wallet_history(req: Request) -> laravel::Result<Response> { // Crea
             "balance_after", // Do this step, meaning we do this step next
             "event_id", // Do this step, meaning we do this step next
             "reason", // Do this step, meaning we do this step next
+            "created_at",
         ]) // Do this step, meaning we do this step next
         .order_by("id") // Do this step, meaning we do this step next
         .get() // Grab every matching row in a list, meaning we do this step next
@@ -231,7 +233,7 @@ pub async fn wallet_history(req: Request) -> laravel::Result<Response> { // Crea
             balance_after: r.balance_after, // Do this step, meaning we do this step next
             event_id: r.event_id, // Do this step, meaning we do this step next
             reason: r.reason, // Do this step, meaning we do this step next
-            created_at: String::new(), // Execute this step, like running the next instruction in the recipe
+            created_at: r.created_at.map(|t| t.to_string()).unwrap_or_default(), // Execute this step, like running the next instruction in the recipe
         }) // Do this step, meaning we do this step next
         .collect(); // Do this step, meaning we do this step next
     items.reverse(); // Execute this step, like running the next instruction in the recipe
@@ -241,10 +243,10 @@ pub async fn wallet_history(req: Request) -> laravel::Result<Response> { // Crea
 
 // Async HTTP/service handler `claim_checkin`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
 pub async fn claim_checkin(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
-    let user_id: i64 = req // Save this info in a labeled sticky note, meaning we do this step next
-        .header("x-user-id") // Do this step, meaning we do this step next
-        .and_then(|v| v.parse().ok()) // Do this step, meaning we do this step next
-        .unwrap_or(1); // Do this step, meaning we do this step next
+    let user_id = match crate::modules::auth::token::require_user_id(&req) {
+        Ok(id) => id,
+        Err(resp) => return Ok(resp),
+    };
 
     let rewards = [5_i64, 7, 9, 12, 14, 17, 20]; // Save this info in a labeled sticky note, meaning we do this step next
 
@@ -257,6 +259,7 @@ pub async fn claim_checkin(req: Request) -> laravel::Result<Response> { // Creat
             .ok_or_else(|| laravel::Error::msg("wallet not found"))?; // Do this step, meaning we do this step next
 
         let today = laravel::time::Timestamp::now().format("%Y-%m-%d"); // Save this info in a labeled sticky note, meaning we do this step next
+        let yesterday = (laravel::time::Timestamp::now() - std::time::Duration::from_secs(86400)).format("%Y-%m-%d");
         let current_streak: Option<i32> = db::table("checkin_streaks") // Do this step, meaning we do this step next
             .filter(col("user_id").eq(user_id)) // Do this step, meaning we do this step next
             .select(["current_streak"]) // Do this step, meaning we do this step next
@@ -264,20 +267,29 @@ pub async fn claim_checkin(req: Request) -> laravel::Result<Response> { // Creat
             .first() // Grab just the first matching row, meaning we do this step next
             .await?; // Wait patiently until the task finishes, meaning we do this step next
 
-        let already_today = db::table("checkin_streaks") // Do this step, meaning we do this step next
-            .filter(col("user_id").eq(user_id)) // Do this step, meaning we do this step next
-            .filter(col("last_checkin_date").eq(today.as_str())) // Do this step, meaning we do this step next
-            .select(["id"]) // Do this step, meaning we do this step next
-            .first::<i64>() // Do this step, meaning we do this step next
-            .await? // Wait patiently until the task finishes, meaning we do this step next
-            .is_some(); // Do this step, meaning we do this step next
+        let already_today = db::table("checkin_streaks")
+            .filter(col("user_id").eq(user_id))
+            .filter(col("last_checkin_date").eq(today.as_str()))
+            .select(["id"])
+            .first::<i64>()
+            .await?
+            .is_some();
 
-        if already_today { // Ask a yes/no question before moving on, meaning we do this step next
+        if already_today {
             return Err(laravel::Error::msg("already checked in today")); // Stop here and send this answer back right away, meaning we do this step next
-        } // Close the box for this step, meaning we do this step next
+        }
+
+        let checked_in_yesterday = db::table("checkin_streaks")
+            .filter(col("user_id").eq(user_id))
+            .filter(col("last_checkin_date").eq(yesterday.as_str()))
+            .select(["id"])
+            .first::<i64>()
+            .await?
+            .is_some();
 
         let (has_streak, next_streak) = match current_streak { // Save this info in a labeled sticky note, meaning we do this step next
-            Some(s) => (true, ((s % 7) + 1).max(1)), // Do this step, meaning we do this step next
+            Some(s) if checked_in_yesterday => (true, ((s % 7) + 1).max(1)), // Do this step, meaning we do this step next
+            Some(_) => (true, 1), // Missed a day, reset streak to 1
             None => (false, 1), // Do this step, meaning we do this step next
         }; // Close the box for this step, meaning we do this step next
 
@@ -329,10 +341,10 @@ pub async fn claim_checkin(req: Request) -> laravel::Result<Response> { // Creat
 
 // Async HTTP/service handler `start_ad`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
 pub async fn start_ad(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
-    let user_id: i64 = req // Save this info in a labeled sticky note, meaning we do this step next
-        .header("x-user-id") // Do this step, meaning we do this step next
-        .and_then(|v| v.parse().ok()) // Do this step, meaning we do this step next
-        .unwrap_or(1); // Do this step, meaning we do this step next
+    let user_id = match crate::modules::auth::token::require_user_id(&req) {
+        Ok(id) => id,
+        Err(resp) => return Ok(resp),
+    };
 
     let today_start = format!("{} 00:00:00", laravel::time::Timestamp::now().format("%Y-%m-%d")); // Save this info in a labeled sticky note, meaning we do this step next
     let today_ads: u64 = db::table("ad_views") // Do this step, meaning we do this step next
@@ -373,6 +385,7 @@ pub async fn start_ad(req: Request) -> laravel::Result<Response> { // Create a h
         "provider": ad.provider, // Do this step, meaning we do this step next
         "external_ad_id": ad.external_ad_id, // Do this step, meaning we do this step next
         "reward_points": ad.reward_points, // Do this step, meaning we do this step next
+        "signature": ad.signature,
     })))) // Do this step, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
 
@@ -469,10 +482,10 @@ pub async fn ad_callback(req: Request) -> laravel::Result<Response> { // Create 
 
 // Async HTTP/service handler `redeem_episode`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
 pub async fn redeem_episode(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
-    let user_id: i64 = req // Save this info in a labeled sticky note, meaning we do this step next
-        .header("x-user-id") // Do this step, meaning we do this step next
-        .and_then(|v| v.parse().ok()) // Do this step, meaning we do this step next
-        .unwrap_or(1); // Do this step, meaning we do this step next
+    let user_id = match crate::modules::auth::token::require_user_id(&req) {
+        Ok(id) => id,
+        Err(resp) => return Ok(resp),
+    };
 
     let Some(idempotency_key) = req.header("idempotency-key").map(str::to_string) else { // Peek at the secret note (header) sent by the browser, meaning we do this step next
         return Ok(Response::new(laravel::http::Json(json!({ "error": "Idempotency-Key header is required" }))).with_status(400)); // Stop here and send this answer back right away, meaning we do this step next
@@ -535,10 +548,10 @@ pub async fn redeem_episode(req: Request) -> laravel::Result<Response> { // Crea
 } // Close the box for this step, meaning we do this step next
 
 pub async fn referral_summary(req: Request) -> laravel::Result<Response> { // Define an async function, like a task that can wait for the database without freezing
-    let user_id: i64 = req // Create a variable, like saving a value in a labeled box
-        .header("x-user-id") // Execute this step, like running the next instruction in the recipe
-        .and_then(|v| v.parse().ok()) // Execute this step, like running the next instruction in the recipe
-        .unwrap_or(1); // Execute this step, like running the next instruction in the recipe
+    let user_id = match crate::modules::auth::token::require_user_id(&req) {
+        Ok(id) => id,
+        Err(resp) => return Ok(resp),
+    };
 
     let month_start = format!("{}-01 00:00:00", laravel::time::Timestamp::now().format("%Y-%m")); // Create a variable, like saving a value in a labeled box
     let monthly_count = db::table("referrals") // Create a variable, like saving a value in a labeled box

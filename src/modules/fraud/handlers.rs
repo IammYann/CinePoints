@@ -9,7 +9,10 @@ pub struct ResolveFraudInput { // Build a labeled lunchbox to hold data, meaning
 } // Close the box for this step, meaning we do this step next
 
 // Async HTTP/service handler `queue`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
-pub async fn queue(_req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
+pub async fn queue(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
+    if let Err(resp) = crate::modules::admin::handlers::require_admin(&req).await {
+        return Ok(resp);
+    }
     #[derive(db::FromRow, serde::Serialize)] // Special label that gives Rust superpowers, meaning we do this step next
 // Data structure `FraudRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
     struct FraudRow { // Build a labeled lunchbox to hold data, meaning we do this step next
@@ -42,10 +45,10 @@ pub async fn queue(_req: Request) -> laravel::Result<Response> { // Create a hel
 
 // Async HTTP/service handler `resolve`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
 pub async fn resolve(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
-    let admin_id: i64 = req // Save this info in a labeled sticky note, meaning we do this step next
-        .header("x-user-id") // Do this step, meaning we do this step next
-        .and_then(|v| v.parse().ok()) // Do this step, meaning we do this step next
-        .unwrap_or(1); // Do this step, meaning we do this step next
+    let admin_id = match crate::modules::admin::handlers::require_admin(&req).await {
+        Ok(id) => id,
+        Err(resp) => return Ok(resp),
+    };
     let signal_id: i64 = req.route("id").and_then(|v| v.parse().ok()).unwrap_or(0); // Grab the ID or name from the web address, meaning we do this step next
     let input: ResolveFraudInput = req.json()?; // Unpack the box of data the user sent us, meaning we do this step next
 

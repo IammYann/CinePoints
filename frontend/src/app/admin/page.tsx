@@ -56,31 +56,21 @@ export default function AdminPage() {
         { title: '', video_url: '' },
     ]);
 
-    const [adminTab, setAdminTab] = useState<'liability' | 'ab' | 'fraud'>('liability');
+    const [adminTab, setAdminTab] = useState<'liability' | 'ab'>('liability');
     const [dailyReport, setDailyReport] = useState<{
         earned: number;
         spent: number;
         expired: number;
         outstanding_liability_points: number;
-        outstanding_liability_usd: number;
+        outstanding_liability_inr: number;
         flagged_accounts: number;
     } | null>(null);
     const [weeklyReport, setWeeklyReport] = useState<{ ab_groups: { points: number; control: number } } | null>(null);
-    const [fraudQueue, setFraudQueue] = useState<
-        {
-            id: number;
-            user_id: number;
-            signal_type: string;
-            rule_code: string | null;
-            status: string;
-            held_points: number;
-        }[]
-    >([]);
     const [message, setMessage] = useState<string | null>(null);
     const [popupMessage, setPopupMessage] = useState<string | null>(null);
 
     const load = async () => {
-        const [u, r, d, repDaily, repWeekly, fq] = await Promise.all([
+        const [u, r, d, repDaily, repWeekly] = await Promise.all([
             apiFetch<{ users: AdminUser[] }>('/admin/users'),
             apiFetch<{ rules: RewardRule[] }>('/admin/rules'),
             apiFetch<{ dramas: AdminDrama[] }>('/admin/dramas'),
@@ -89,27 +79,16 @@ export default function AdminPage() {
                 spent: number;
                 expired: number;
                 outstanding_liability_points: number;
-                outstanding_liability_usd: number;
+                outstanding_liability_inr: number;
                 flagged_accounts: number;
             }>('/admin/reports/daily'),
             apiFetch<{ ab_groups: { points: number; control: number } }>('/admin/reports/weekly'),
-            apiFetch<{
-                queue: {
-                    id: number;
-                    user_id: number;
-                    signal_type: string;
-                    rule_code: string | null;
-                    status: string;
-                    held_points: number;
-                }[];
-            }>('/admin/fraud/queue'),
         ]);
         setUsers(u.users);
         setRules(r.rules);
         setDramas(d.dramas);
         setDailyReport(repDaily);
         setWeeklyReport(repWeekly);
-        setFraudQueue(fq.queue);
         const edits: Record<string, string> = {};
         for (const rule of r.rules) {
             edits[rule.code] = rule.config_json;
@@ -287,12 +266,6 @@ export default function AdminPage() {
                             >
                                 A/B Test Results
                             </Button>
-                            <Button
-                                variant={adminTab === 'fraud' ? 'primary' : 'secondary'}
-                                onClick={() => setAdminTab('fraud')}
-                            >
-                                Fraud Review Queue ({fraudQueue.length})
-                            </Button>
                         </div>
                         {adminTab === 'liability' && dailyReport && (
                             <div className="card" style={{ padding: '1rem' }}>
@@ -307,8 +280,8 @@ export default function AdminPage() {
                                 </p>
                                 <p>
                                     <strong>Outstanding Liability:</strong>{' '}
-                                    <span className="accent">{dailyReport.outstanding_liability_points}</span> pts ($
-                                    {dailyReport.outstanding_liability_usd.toFixed(4)})
+                                    <span className="accent">{dailyReport.outstanding_liability_points}</span> pts (Rs{' '}
+                                    {Number(dailyReport.outstanding_liability_inr ?? 0).toFixed(2)})
                                 </p>
                                 <p>
                                     <strong>Flagged Accounts:</strong> {dailyReport.flagged_accounts}
@@ -323,46 +296,6 @@ export default function AdminPage() {
                                 <p>
                                     <strong>Control Group:</strong> {weeklyReport.ab_groups.control} users
                                 </p>
-                            </div>
-                        )}
-                        {adminTab === 'fraud' && (
-                            <div className="card" style={{ padding: '1rem' }}>
-                                {fraudQueue.length === 0 ? (
-                                    <p className="muted">No pending fraud signals.</p>
-                                ) : (
-                                    <ul className="history-list">
-                                        {fraudQueue.map((f) => (
-                                            <li key={f.id}>
-                                                User #{f.user_id} — <strong>{f.signal_type}</strong> (held:{' '}
-                                                {f.held_points} pts){' '}
-                                                <Button
-                                                    variant="secondary"
-                                                    onClick={async () => {
-                                                        await apiFetch(`/admin/fraud/${f.id}/resolve`, {
-                                                            method: 'POST',
-                                                            body: JSON.stringify({ decision: 'approve' }),
-                                                        });
-                                                        await load();
-                                                    }}
-                                                >
-                                                    Approve
-                                                </Button>{' '}
-                                                <Button
-                                                    variant="danger"
-                                                    onClick={async () => {
-                                                        await apiFetch(`/admin/fraud/${f.id}/resolve`, {
-                                                            method: 'POST',
-                                                            body: JSON.stringify({ decision: 'reject' }),
-                                                        });
-                                                        await load();
-                                                    }}
-                                                >
-                                                    Reject
-                                                </Button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
                             </div>
                         )}
                     </section>

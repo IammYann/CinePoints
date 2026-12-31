@@ -70,11 +70,8 @@ pub struct UpdateEpisodeInput { // Build a labeled lunchbox to hold data, meanin
     pub video_url: String, // Make this visible outside this file, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
 
-async fn require_admin(req: &Request) -> Result<i64, Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
-    let user_id: i64 = req // Save this info in a labeled sticky note, meaning we do this step next
-        .header("x-user-id") // Do this step, meaning we do this step next
-        .and_then(|v| v.parse().ok()) // Do this step, meaning we do this step next
-        .unwrap_or(0); // Do this step, meaning we do this step next
+pub async fn require_admin(req: &Request) -> Result<i64, Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
+    let user_id = crate::modules::auth::token::require_user_id(req)?;
 
     let role: Option<String> = db::table("users") // Do this step, meaning we do this step next
         .filter(col("id").eq(user_id)) // Do this step, meaning we do this step next
@@ -147,14 +144,11 @@ pub async fn request_adjustment(req: Request) -> laravel::Result<Response> { // 
     if !needs_second_approver { // Ask a yes/no question before moving on, meaning we do this step next
         let event_id = format!("admin_adj:{adj_id}"); // Save this info in a labeled sticky note, meaning we do this step next
         db::transaction(async |_| { // Do this step, meaning we do this step next
-            credit_points( // Do this step, meaning we do this step next
+            crate::modules::points::service::admin_adjust_points( // Do this step, meaning we do this step next
                 input.wallet_id, // Do this step, meaning we do this step next
                 input.amount, // Do this step, meaning we do this step next
                 &event_id, // Do this step, meaning we do this step next
                 &input.reason, // Do this step, meaning we do this step next
-                None, // Do this step, meaning we do this step next
-                true, // Do this step, meaning we do this step next
-                90, // Do this step, meaning we do this step next
             ) // Do this step, meaning we do this step next
             .await // Wait patiently until the task finishes, meaning we do this step next
             .map_err(|e| laravel::Error::msg(e.to_string())) // Do this step, meaning we do this step next

@@ -94,9 +94,7 @@ pub async fn dramas(req: Request) -> laravel::Result<Response> { // Create a hel
 
 // Async HTTP/service handler `drama_detail`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
 pub async fn drama_detail(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
-    let user_id: i64 = req // Save this info in a labeled sticky note, meaning we do this step next
-        .header("x-user-id") // Do this step, meaning we do this step next
-        .and_then(|v| v.parse().ok()) // Do this step, meaning we do this step next
+    let user_id: i64 = crate::modules::auth::token::extract_user_id(&req) // Do this step, meaning we do this step next
         .unwrap_or(0); // Do this step, meaning we do this step next
     let slug = req.route("slug").unwrap_or_default(); // Grab the ID or name from the web address, meaning we do this step next
 
@@ -185,10 +183,10 @@ pub async fn drama_detail(req: Request) -> laravel::Result<Response> { // Create
 
 // Async HTTP/service handler `watchlist_index`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
 pub async fn watchlist_index(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
-    let user_id: i64 = req // Save this info in a labeled sticky note, meaning we do this step next
-        .header("x-user-id") // Do this step, meaning we do this step next
-        .and_then(|v| v.parse().ok()) // Do this step, meaning we do this step next
-        .unwrap_or(1); // Do this step, meaning we do this step next
+    let user_id = match crate::modules::auth::token::require_user_id(&req) {
+        Ok(id) => id,
+        Err(resp) => return Ok(resp),
+    };
 
     let drama_ids: Vec<i64> = db::table("watchlist") // Do this step, meaning we do this step next
         .filter(col("user_id").eq(user_id)) // Do this step, meaning we do this step next
@@ -201,10 +199,10 @@ pub async fn watchlist_index(req: Request) -> laravel::Result<Response> { // Cre
 
 // Async HTTP/service handler `watchlist_store`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
 pub async fn watchlist_store(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
-    let user_id: i64 = req // Save this info in a labeled sticky note, meaning we do this step next
-        .header("x-user-id") // Do this step, meaning we do this step next
-        .and_then(|v| v.parse().ok()) // Do this step, meaning we do this step next
-        .unwrap_or(1); // Do this step, meaning we do this step next
+    let user_id = match crate::modules::auth::token::require_user_id(&req) {
+        Ok(id) => id,
+        Err(resp) => return Ok(resp),
+    };
     let input: WatchlistInput = req.json()?; // Unpack the box of data the user sent us, meaning we do this step next
 
     let exists = db::table("watchlist") // Create a variable, like saving a value in a labeled box
@@ -230,10 +228,10 @@ pub async fn watchlist_store(req: Request) -> laravel::Result<Response> { // Cre
 
 // Async HTTP/service handler `watchlist_destroy`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
 pub async fn watchlist_destroy(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
-    let user_id: i64 = req // Save this info in a labeled sticky note, meaning we do this step next
-        .header("x-user-id") // Do this step, meaning we do this step next
-        .and_then(|v| v.parse().ok()) // Do this step, meaning we do this step next
-        .unwrap_or(1); // Do this step, meaning we do this step next
+    let user_id = match crate::modules::auth::token::require_user_id(&req) {
+        Ok(id) => id,
+        Err(resp) => return Ok(resp),
+    };
     let drama_id: i64 = req.route("drama_id").and_then(|v| v.parse().ok()).unwrap_or(0); // Grab the ID or name from the web address, meaning we do this step next
 
     db::table("watchlist") // Do this step, meaning we do this step next
@@ -246,9 +244,7 @@ pub async fn watchlist_destroy(req: Request) -> laravel::Result<Response> { // C
 } // Close the box for this step, meaning we do this step next
 
 pub async fn continue_watching(req: Request) -> laravel::Result<Response> { // Define an async function, like a task that can wait for the database without freezing
-    let user_id: i64 = req // Create a variable, like saving a value in a labeled box
-        .header("x-user-id") // Execute this step, like running the next instruction in the recipe
-        .and_then(|v| v.parse().ok()) // Execute this step, like running the next instruction in the recipe
+    let user_id: i64 = crate::modules::auth::token::extract_user_id(&req) // Execute this step, like running the next instruction in the recipe
         .unwrap_or(0); // Execute this step, like running the next instruction in the recipe
     if user_id == 0 { // Conditional check, like asking a yes-or-no question before acting
         return Ok(Response::new(laravel::http::Json(json!({ "items": [] })))); // Execute this step, like running the next instruction in the recipe

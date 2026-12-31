@@ -3,7 +3,10 @@ use laravel::prelude::*; // Grab the tools we need from the toolbox, meaning we 
 use serde_json::json; // Grab the tools we need from the toolbox, meaning we do this step next
 
 // Async HTTP/service handler `daily_report`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
-pub async fn daily_report(_req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
+pub async fn daily_report(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
+    if let Err(resp) = crate::modules::admin::handlers::require_admin(&req).await {
+        return Ok(resp);
+    }
     let earned: i64 = db::table("point_ledger") // Do this step, meaning we do this step next
         .filter(col("entry_type").eq("earned")) // Do this step, meaning we do this step next
         .sum::<i64>("amount") // Do this step, meaning we do this step next
@@ -25,7 +28,7 @@ pub async fn daily_report(_req: Request) -> laravel::Result<Response> { // Creat
         .abs(); // Do this step, meaning we do this step next
 
     let outstanding = earned - spent - expired; // Save this info in a labeled sticky note, meaning we do this step next
-    let face_value_usd = (outstanding as f64) * 0.0025; // Save this info in a labeled sticky note, meaning we do this step next
+    let face_value_inr = (outstanding as f64) * (130.0 / 400.0); // 400 points = Rs 130
 
     let flagged_accounts: u64 = db::table("fraud_signals") // Do this step, meaning we do this step next
         .filter(col("status").eq("pending_review")) // Do this step, meaning we do this step next
@@ -37,13 +40,16 @@ pub async fn daily_report(_req: Request) -> laravel::Result<Response> { // Creat
         "spent": spent, // Do this step, meaning we do this step next
         "expired": expired, // Do this step, meaning we do this step next
         "outstanding_liability_points": outstanding, // Do this step, meaning we do this step next
-        "outstanding_liability_usd": face_value_usd, // Do this step, meaning we do this step next
+        "outstanding_liability_inr": face_value_inr, // Do this step, meaning we do this step next
         "flagged_accounts": flagged_accounts, // Do this step, meaning we do this step next
     })))) // Do this step, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
 
 // Async HTTP/service handler `weekly_report`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
-pub async fn weekly_report(_req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
+pub async fn weekly_report(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
+    if let Err(resp) = crate::modules::admin::handlers::require_admin(&req).await {
+        return Ok(resp);
+    }
     let points_group: u64 = db::table("users") // Do this step, meaning we do this step next
         .filter(col("ab_group").eq("points")) // Do this step, meaning we do this step next
         .count() // Count how many rows match, meaning we do this step next

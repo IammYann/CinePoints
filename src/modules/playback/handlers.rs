@@ -24,10 +24,10 @@ struct EpisodeRow { // Build a labeled lunchbox to hold data, meaning we do this
 
 // Async HTTP/service handler `playback_url`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
 pub async fn playback_url(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
-    let user_id: i64 = req // Save this info in a labeled sticky note, meaning we do this step next
-        .header("x-user-id") // Do this step, meaning we do this step next
-        .and_then(|v| v.parse().ok()) // Do this step, meaning we do this step next
-        .unwrap_or(1); // Do this step, meaning we do this step next
+    let user_id = match crate::modules::auth::token::require_user_id(&req) {
+        Ok(id) => id,
+        Err(resp) => return Ok(resp),
+    };
     let episode_id: i64 = req.route("id").and_then(|v| v.parse().ok()).unwrap_or(0); // Grab the ID or name from the web address, meaning we do this step next
 
     let episode: Option<EpisodeRow> = db::table("episodes") // Do this step, meaning we do this step next
@@ -54,7 +54,10 @@ pub async fn playback_url(req: Request) -> laravel::Result<Response> { // Create
         } // Close the box for this step, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 
-    let expires = laravel::time::Timestamp::now().as_second() + 300; // Save this info in a labeled sticky note, meaning we do this step next
+    let now_ts = laravel::time::Timestamp::now().as_second();
+    let start_key = format!("playback_start:{user_id}:{episode_id}");
+    let _ = laravel::cache::put(&start_key, &now_ts, std::time::Duration::from_secs(7200)).await;
+    let expires = now_ts + 300; // Save this info in a labeled sticky note, meaning we do this step next
     let signed_url = format!( // Save this info in a labeled sticky note, meaning we do this step next
         "https://cdn.example.local/hls/{}?exp={expires}&uid={user_id}", // Build signed HLS URL
         ep.hls_manifest_key // Do this step, meaning we do this step next
@@ -69,10 +72,10 @@ pub async fn playback_url(req: Request) -> laravel::Result<Response> { // Create
 
 // Async HTTP/service handler `update_progress`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
 pub async fn update_progress(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
-    let user_id: i64 = req // Save this info in a labeled sticky note, meaning we do this step next
-        .header("x-user-id") // Do this step, meaning we do this step next
-        .and_then(|v| v.parse().ok()) // Do this step, meaning we do this step next
-        .unwrap_or(1); // Do this step, meaning we do this step next
+    let user_id = match crate::modules::auth::token::require_user_id(&req) {
+        Ok(id) => id,
+        Err(resp) => return Ok(resp),
+    };
     let episode_id: i64 = req.route("id").and_then(|v| v.parse().ok()).unwrap_or(0); // Grab the ID or name from the web address, meaning we do this step next
     let input: ProgressInput = req.json()?; // Unpack the box of data the user sent us, meaning we do this step next
 
@@ -86,8 +89,20 @@ pub async fn update_progress(req: Request) -> laravel::Result<Response> { // Cre
         return Ok(Response::new(laravel::http::Json(json!({ "error": "episode not found" }))).with_status(404)); // Stop here and send this answer back right away, meaning we do this step next
     }; // Close the box for this step, meaning we do this step next
 
+    let now_ts = laravel::time::Timestamp::now().as_second();
+    let start_key = format!("playback_start:{user_id}:{episode_id}");
+    let started_at: Option<i64> = laravel::cache::get(&start_key).await.ok().flatten();
+    let elapsed_seconds = match started_at {
+        Some(ts) => (now_ts - ts).max(0) + 5,
+        None => {
+            let _ = laravel::cache::put(&start_key, &now_ts, std::time::Duration::from_secs(7200)).await;
+            5
+        }
+    };
+    let effective_played_seconds = (input.played_seconds as i64).min(elapsed_seconds).max(0);
+
     let duration = ep.duration_seconds.max(1) as f64; // Save this info in a labeled sticky note, meaning we do this step next
-    let percent = ((input.played_seconds as f64 / duration) * 100.0).min(100.0); // Save this info in a labeled sticky note, meaning we do this step next
+    let percent = ((effective_played_seconds as f64 / duration) * 100.0).min(100.0); // Save this info in a labeled sticky note, meaning we do this step next
     let completed = percent >= 80.0; // Save this info in a labeled sticky note, meaning we do this step next
 
     let existing_progress: Option<i64> = db::table("watch_progress") // Do this step, meaning we do this step next

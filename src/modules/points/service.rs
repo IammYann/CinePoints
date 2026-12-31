@@ -138,7 +138,24 @@ pub async fn credit_points( // Create a helper that can wait for slow tasks, mea
     } // End of the code block, like closing the folder
 
     if immediate <= 0 { // Conditional check, like asking a yes-or-no question before acting
-        return Ok(0); // Execute this step, like running the next instruction in the recipe
+        let ledger_id = db::table("point_ledger")
+            .insert_get_id(
+                values! {
+                    "wallet_id": wallet_id,
+                    "entry_type": EntryType::Earned.as_str(),
+                    "amount": 0i64,
+                    "balance_before": balance_before,
+                    "balance_after": balance_before,
+                    "event_id": event_id,
+                    "reason": reason,
+                    "rule_id": rule_id,
+                    "batch_id": Option::<i64>::None,
+                    "created_at": laravel::time::Timestamp::now(),
+                },
+                "id",
+            )
+            .await?;
+        return Ok(ledger_id as i64); // Execute this step, like running the next instruction in the recipe
     } // End of the code block, like closing the folder
 
     let balance_after = balance_before + immediate; // Save this info in a labeled sticky note, meaning we do this step next
@@ -351,3 +368,81 @@ pub async fn reverse_points( // Create a helper that can wait for slow tasks, me
 
     Ok(ledger_id as i64) // Do this step, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
+
+pub async fn admin_adjust_points(
+    wallet_id: i64,
+    amount: i64,
+    event_id: &str,
+    reason: &str,
+) -> Result<i64, PointsError> {
+    if amount == 0 {
+        return Ok(0);
+    }
+
+    if let Some(ledger_id) = db::table("point_ledger")
+        .filter(col("event_id").eq(event_id))
+        .select(["id"])
+        .first::<i64>()
+        .await?
+    {
+        return Ok(ledger_id);
+    }
+
+    let wallet: WalletLockRow = db::table("wallets")
+        .filter(col("id").eq(wallet_id))
+        .select(["available_balance", "frozen_at"])
+        .lock_for_update()
+        .first()
+        .await?
+        .ok_or(PointsError::WalletNotFound)?;
+
+    let balance_before = wallet.available_balance;
+    let balance_after = (balance_before + amount).max(0);
+    let actual_delta = balance_after - balance_before;
+
+    let batch_id = if actual_delta > 0 {
+        let expires_at = laravel::time::Timestamp::now() + std::time::Duration::from_secs(90 * 86400);
+        let id = db::table("point_batches")
+            .insert_get_id(
+                values! {
+                    "wallet_id": wallet_id,
+                    "rule_id": Option::<i64>::None,
+                    "initial_amount": actual_delta,
+                    "remaining_amount": actual_delta,
+                    "source_type": "admin_adjustment",
+                    "expirable": false,
+                    "expires_at": expires_at,
+                },
+                "id",
+            )
+            .await?;
+        Some(id as i64)
+    } else {
+        None
+    };
+
+    db::table("wallets")
+        .filter(col("id").eq(wallet_id))
+        .update(values! { "available_balance": balance_after })
+        .await?;
+
+    let ledger_id = db::table("point_ledger")
+        .insert_get_id(
+            values! {
+                "wallet_id": wallet_id,
+                "entry_type": EntryType::Adjusted.as_str(),
+                "amount": actual_delta,
+                "balance_before": balance_before,
+                "balance_after": balance_after,
+                "event_id": event_id,
+                "reason": reason,
+                "rule_id": Option::<i64>::None,
+                "batch_id": batch_id,
+                "created_at": laravel::time::Timestamp::now(),
+            },
+            "id",
+        )
+        .await?;
+
+    Ok(ledger_id as i64)
+}

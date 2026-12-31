@@ -44,6 +44,8 @@ struct PendingRegistration {
     timezone: String,
     referral_code: Option<String>,
     otp: String,
+    #[serde(default)]
+    attempts: u8,
 }
 
 fn b64_encode(input: &[u8]) -> String {
@@ -130,8 +132,13 @@ pub async fn register(req: Request) -> laravel::Result<Response> {
     let tz = input.timezone.unwrap_or_else(|| "UTC".to_string());
     let password_hash = laravel::hash::make(&input.password).await?;
 
-    let ts = laravel::time::Timestamp::now().as_second().unsigned_abs();
-    let otp = format!("{:06}", 100_000 + (ts % 900_000));
+    let mut rand_bytes = [0u8; 4];
+    {
+        use std::io::Read;
+        let mut f = std::fs::File::open("/dev/urandom")?;
+        f.read_exact(&mut rand_bytes)?;
+    }
+    let otp = format!("{:06}", 100_000 + (u32::from_le_bytes(rand_bytes) % 900_000));
 
     let pending = PendingRegistration {
         name: input.name,
@@ -140,6 +147,7 @@ pub async fn register(req: Request) -> laravel::Result<Response> {
         timezone: tz,
         referral_code: input.referral_code,
         otp: otp.clone(),
+        attempts: 0,
     };
     let key = format!("pending_reg:{}", input.email);
     laravel::cache::put(&key, &pending, std::time::Duration::from_secs(900)).await?;
@@ -205,10 +213,10 @@ pub async fn login(req: Request) -> laravel::Result<Response> { // Create a help
 
 // Async HTTP/service handler `profile`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
 pub async fn profile(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
-    let user_id: i64 = req // Save this info in a labeled sticky note, meaning we do this step next
-        .header("x-user-id") // Do this step, meaning we do this step next
-        .and_then(|v| v.parse().ok()) // Do this step, meaning we do this step next
-        .unwrap_or(1); // Do this step, meaning we do this step next
+    let user_id = match crate::modules::auth::token::require_user_id(&req) {
+        Ok(id) => id,
+        Err(resp) => return Ok(resp),
+    };
 
     #[derive(db::FromRow, serde::Serialize)] // Special label that gives Rust superpowers, meaning we do this step next
 // Data structure `ProfileRow` used to hold/serialize database or request data., meaning a labeled lunchbox that holds related info
@@ -236,10 +244,10 @@ pub async fn profile(req: Request) -> laravel::Result<Response> { // Create a he
 
 // Async HTTP/service handler `update_profile`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
 pub async fn update_profile(req: Request) -> laravel::Result<Response> { // Create a helper that can wait for slow tasks, meaning we do this step next
-    let user_id: i64 = req // Save this info in a labeled sticky note, meaning we do this step next
-        .header("x-user-id") // Do this step, meaning we do this step next
-        .and_then(|v| v.parse().ok()) // Do this step, meaning we do this step next
-        .unwrap_or(1); // Do this step, meaning we do this step next
+    let user_id = match crate::modules::auth::token::require_user_id(&req) {
+        Ok(id) => id,
+        Err(resp) => return Ok(resp),
+    };
     let input: UpdateProfileInput = req.json()?; // Unpack the box of data the user sent us, meaning we do this step next
 
     if let Some(name) = input.name { // Ask a yes/no question before moving on, meaning we do this step next
@@ -265,11 +273,17 @@ pub async fn verify_email(req: Request) -> laravel::Result<Response> {
     let key = format!("pending_reg:{email}");
 
     let pending: Option<PendingRegistration> = laravel::cache::get(&key).await?;
-    let Some(p) = pending else {
+    let Some(mut p) = pending else {
         return Ok(Response::new(laravel::http::Json(json!({ "error": "Invalid or expired OTP" }))).with_status(400));
     };
 
     if p.otp != code {
+        p.attempts = p.attempts.saturating_add(1);
+        if p.attempts >= 5 {
+            let _ = laravel::cache::forget(&key).await;
+            return Ok(Response::new(laravel::http::Json(json!({ "error": "Too many failed OTP attempts. Please register again." }))).with_status(429));
+        }
+        laravel::cache::put(&key, &p, std::time::Duration::from_secs(900)).await?;
         return Ok(Response::new(laravel::http::Json(json!({ "error": "Invalid OTP code" }))).with_status(400));
     }
 

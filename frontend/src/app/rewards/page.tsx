@@ -99,7 +99,7 @@ export default function RewardsPage() {
                 method: 'POST',
                 body: JSON.stringify({
                     external_ad_id: activeAd.external_ad_id,
-                    signature: 'valid_mock_sig',
+                    signature: (activeAd as { signature?: string }).signature ?? '',
                 }),
             });
             setActiveAd(null);
