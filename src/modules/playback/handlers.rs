@@ -44,7 +44,23 @@ pub async fn playback_url(req: Request) -> laravel::Result<Response> {
         return Ok(Response::new(laravel::http::Json(json!({ "error": "episode not found" }))).with_status(404)); // Stop here and send this answer back right away, meaning we do this step next
     }; // Close the box for this step, meaning we do this step next
 
-    if ep.is_premium {
+    let drama_id: Option<i64> = db::table("seasons")
+        .filter(col("id").eq(ep.season_id))
+        .select(["drama_id"])
+        .first()
+        .await?;
+    let drama_is_premium: bool = if let Some(did) = drama_id {
+        db::table("dramas")
+            .filter(col("id").eq(did))
+            .select(["is_premium"])
+            .first::<bool>()
+            .await?
+            .unwrap_or(false)
+    } else {
+        false
+    };
+
+    if ep.is_premium || drama_is_premium {
         // Ask a yes/no question before moving on, meaning we do this step next
         let unlocked = db::table("episode_unlocks") // Do this step, meaning we do this step next
             .filter(col("user_id").eq(user_id)) // Do this step, meaning we do this step next
@@ -112,7 +128,7 @@ pub async fn update_progress(req: Request) -> laravel::Result<Response> {
     };
     let effective_played_seconds = (input.played_seconds as i64).min(elapsed_seconds).max(0);
 
-    let duration = ep.duration_seconds.max(1) as f64; // Save this info in a labeled sticky note, meaning we do this step next
+    let duration = ep.duration_seconds.max(30) as f64; // Save this info in a labeled sticky note, meaning we do this step next
     let percent = ((effective_played_seconds as f64 / duration) * 100.0).min(100.0); // Save this info in a labeled sticky note, meaning we do this step next
     let completed = percent >= 80.0; // Save this info in a labeled sticky note, meaning we do this step next
 

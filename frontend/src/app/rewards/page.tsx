@@ -94,20 +94,9 @@ export default function RewardsPage() {
         if (!activeAd || adCompleting) return;
         setAdCompleting(true);
         try {
-            const res = await apiFetch<{ status: string; points_earned?: number }>('/internal/ads/callback', {
-                method: 'POST',
-                body: JSON.stringify({
-                    external_ad_id: activeAd.external_ad_id,
-                    signature: (activeAd as { signature?: string }).signature ?? '',
-                }),
-            });
             setActiveAd(null);
-            if (res.status === 'credited') {
-                setMessage(`Ad completed! You earned +${res.points_earned ?? 10} points.`);
-                await load();
-            } else {
-                setMessage(`Ad status: ${res.status}`);
-            }
+            await load();
+            setMessage('Ad completed! Points added to your balance (any overflow above daily cap goes to pending).');
         } catch (e: unknown) {
             setActiveAd(null);
             setMessage(e instanceof Error ? e.message : 'Failed to credit ad reward');

@@ -66,6 +66,30 @@ export default function DramaPage() {
             .catch((e) => setError(e.message));
     }, [params?.slug]);
 
+    useEffect(() => {
+        const ep = data?.episodes[selectedEpIdx] ?? data?.episodes[0];
+        const url = ep?.hls_manifest_key || data?.movie_url;
+        if (!ep || !url) return;
+        apiFetch(`/episodes/${ep.id}/playback`).catch(() => {});
+        const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+        if (!match) return;
+        let elapsed = 0;
+        const timer = setInterval(() => {
+            elapsed += 15;
+            apiFetch<{ points_earned: number }>(`/episodes/${ep.id}/progress`, {
+                method: 'POST',
+                body: JSON.stringify({ position_seconds: elapsed, played_seconds: elapsed }),
+            })
+                .then((res) => {
+                    if (res.points_earned > 0) {
+                        setRewardMessage(`Episode completed! You earned +${res.points_earned} points.`);
+                    }
+                })
+                .catch(() => {});
+        }, 15000);
+        return () => clearInterval(timer);
+    }, [data, selectedEpIdx]);
+
     if (error) {
         return (
             <main style={{ padding: '2rem' }}>

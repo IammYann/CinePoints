@@ -9,7 +9,9 @@ pub async fn migrate(_tx: &mut Transaction<'_>) -> laravel::Result<()> {
         .is_some();
 
     if !exists {
-        let password_hash = laravel::hash::make("admin1234").await?;
+        let admin_password = std::env::var("ADMIN_DEFAULT_PASSWORD")
+            .unwrap_or_else(|_| "change-me-admin-password".to_string());
+        let password_hash = laravel::hash::make(&admin_password).await?;
         let uid = db::table("users")
             .insert_get_id(
                 values! {

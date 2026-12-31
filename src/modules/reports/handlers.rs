@@ -28,7 +28,21 @@ pub async fn daily_report(req: Request) -> laravel::Result<Response> {
         .unwrap_or(0) // Do this step, meaning we do this step next
         .abs(); // Do this step, meaning we do this step next
 
-    let outstanding = earned - spent - expired; // Save this info in a labeled sticky note, meaning we do this step next
+    let adjusted: i64 = db::table("point_ledger")
+        .filter(col("entry_type").eq("adjusted"))
+        .sum::<i64>("amount")
+        .await?
+        .unwrap_or(0);
+
+    let reversed: i64 = db::table("point_ledger")
+        .filter(col("entry_type").eq("reversed"))
+        .sum::<i64>("amount")
+        .await?
+        .unwrap_or(0);
+
+    let pending: i64 = db::table("wallets").sum::<i64>("pending_balance").await?.unwrap_or(0);
+
+    let outstanding = (earned - spent - expired + adjusted + reversed + pending).max(0); // Save this info in a labeled sticky note, meaning we do this step next
     let face_value_inr = (outstanding as f64) * (130.0 / 400.0); // 400 points = Rs 130
 
     let flagged_accounts: u64 = db::table("fraud_signals") // Do this step, meaning we do this step next

@@ -14,6 +14,7 @@ pub struct WatchlistInput {
 pub struct DramaQuery {
     // Build a labeled lunchbox to hold data, meaning we do this step next
     pub q: Option<String>, // Make this visible outside this file, meaning we do this step next
+    pub genre: Option<String>,
 } // Close the box for this step, meaning we do this step next
 
 // Async HTTP/service handler `genres`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
@@ -65,6 +66,7 @@ pub async fn dramas(req: Request) -> laravel::Result<Response> {
             "unlock_cost_points",
         ]); // Only pick out these specific columns, meaning we do this step next
 
+    let mut genre_drama_ids: Option<Vec<i64>> = None;
     if let Ok(query) = req.query::<DramaQuery>().await {
         // Ask a yes/no question before moving on, meaning we do this step next
         if let Some(search) = query.q {
@@ -72,9 +74,30 @@ pub async fn dramas(req: Request) -> laravel::Result<Response> {
             let pattern = format!("%{search}%"); // Save this info in a labeled sticky note, meaning we do this step next
             q = q.filter(col("title").like(pattern)); // Only look at rows that match this rule, meaning we do this step next
         } // Close the box for this step, meaning we do this step next
+        if let Some(genre_slug) = query.genre.filter(|g| !g.trim().is_empty()) {
+            let gid: Option<i64> = db::table("genres")
+                .filter(col("slug").eq(genre_slug.trim()))
+                .select(["id"])
+                .first()
+                .await?;
+            if let Some(gid) = gid {
+                let ids: Vec<i64> = db::table("drama_genre")
+                    .filter(col("genre_id").eq(gid))
+                    .select(["drama_id"])
+                    .get()
+                    .await?;
+                genre_drama_ids = Some(ids);
+            } else {
+                genre_drama_ids = Some(Vec::new());
+            }
+        }
     } // Close the box for this step, meaning we do this step next
 
     let items: Vec<DramaRow> = q.order_by("id").get().await?; // Save this info in a labeled sticky note, meaning we do this step next
+    let items: Vec<DramaRow> = match genre_drama_ids {
+        Some(ids) => items.into_iter().filter(|d| ids.contains(&d.id)).collect(),
+        None => items,
+    };
     let mut result = Vec::with_capacity(items.len()); // Save this info in a labeled sticky note, meaning we do this step next
     for d in items {
         // Do this once for every item in the list, meaning we do this step next
@@ -209,6 +232,17 @@ pub async fn drama_detail(req: Request) -> laravel::Result<Response> {
         false // Do this step, meaning we do this step next
     }; // Close the box for this step, meaning we do this step next
 
+    let movie_url = if is_unlocked {
+        episodes.first().map(|e| e.hls_manifest_key.clone())
+    } else {
+        None
+    };
+    if !is_unlocked {
+        for ep in &mut episodes {
+            ep.hls_manifest_key.clear();
+        }
+    }
+
     Ok(Response::new(laravel::http::Json(
         json!({ // Send the final answer back to the screen, meaning we do this step next
             "drama": drama, // Do this step, meaning we do this step next
@@ -316,12 +350,18 @@ pub async fn continue_watching(req: Request) -> laravel::Result<Response> {
     let mut seen_dramas = std::collections::HashSet::new(); // Create a variable, like saving a value in a labeled box
     for r in rows.into_iter().rev() {
         // Execute this step, like running the next instruction in the recipe
-        let season_id: Option<i64> = db::table("episodes") // Create a variable, like saving a value in a labeled box
+        #[derive(db::FromRow)]
+        struct EpInfo {
+            season_id: i64,
+            duration_seconds: i32,
+        }
+        let ep_info: Option<EpInfo> = db::table("episodes") // Create a variable, like saving a value in a labeled box
             .filter(col("id").eq(r.episode_id)) // Filter rows, like saying only give me the ones that match
-            .select(["season_id"]) // Select columns, like choosing which fields to read
+            .select(["season_id", "duration_seconds"]) // Select columns, like choosing which fields to read
             .first() // Execute this step, like running the next instruction in the recipe
             .await?; // Wait for the async database call, like pausing until the answer comes back
-        let Some(sid) = season_id else { continue }; // Create a variable, like saving a value in a labeled box
+        let Some(ep_info) = ep_info else { continue }; // Create a variable, like saving a value in a labeled box
+        let sid = ep_info.season_id;
         let drama_id: Option<i64> = db::table("seasons") // Create a variable, like saving a value in a labeled box
             .filter(col("id").eq(sid)) // Filter rows, like saying only give me the ones that match
             .select(["drama_id"]) // Select columns, like choosing which fields to read
@@ -356,7 +396,7 @@ pub async fn continue_watching(req: Request) -> laravel::Result<Response> {
                     "thumbnail_url": d.thumbnail_url, // Execute this step, like running the next instruction in the recipe
                     "episode_id": r.episode_id, // Execute this step, like running the next instruction in the recipe
                     "position_seconds": r.position_seconds, // Execute this step, like running the next instruction in the recipe
-                    "percent_played": if r.completed { 100 } else { 50 }, // Execute this step, like running the next instruction in the recipe
+                    "percent_played": if r.completed { 100 } else if ep_info.duration_seconds > 0 { ((r.position_seconds as f64 / ep_info.duration_seconds as f64) * 100.0).round().clamp(0.0, 99.0) as i32 } else { 0 }, // Execute this step, like running the next instruction in the recipe
                 }),
             ); // Execute this step, like running the next instruction in the recipe
         } // End of the code block, like closing the folder

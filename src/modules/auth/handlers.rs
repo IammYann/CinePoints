@@ -208,6 +208,10 @@ pub async fn login(req: Request) -> laravel::Result<Response> {
         return Ok(Response::new(laravel::http::Json(json!({ "error": "invalid credentials" }))).with_status(401)); // Stop here and send this answer back right away, meaning we do this step next
     } // Close the box for this step, meaning we do this step next
 
+    if user.status == "suspended" {
+        return Ok(Response::new(laravel::http::Json(json!({ "error": "Account is suspended" }))).with_status(403));
+    }
+
     let auth_token = crate::modules::auth::token::sign_user_id(user.id); // Create a variable, like saving a value in a labeled box
 
     Ok(Response::new(laravel::http::Json(

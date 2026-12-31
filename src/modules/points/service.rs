@@ -457,6 +457,27 @@ pub async fn admin_adjust_points(
             .await?;
         Some(id as i64)
     } else {
+        let mut to_deduct = -actual_delta;
+        let batches: Vec<BatchRow> = db::table("point_batches")
+            .filter(col("wallet_id").eq(wallet_id))
+            .filter(col("remaining_amount").gt(0))
+            .select(["id", "remaining_amount"])
+            .order_by("expires_at")
+            .order_by("id")
+            .lock_for_update()
+            .get()
+            .await?;
+        for batch in batches {
+            if to_deduct <= 0 {
+                break;
+            }
+            let take = batch.remaining_amount.min(to_deduct);
+            db::table("point_batches")
+                .filter(col("id").eq(batch.id))
+                .update(values! { "remaining_amount": batch.remaining_amount - take })
+                .await?;
+            to_deduct -= take;
+        }
         None
     };
 

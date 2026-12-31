@@ -265,7 +265,15 @@ pub async fn claim_checkin(req: Request) -> laravel::Result<Response> {
         Err(resp) => return Ok(resp),
     };
 
-    let rewards = [5_i64, 7, 9, 12, 14, 17, 20]; // Save this info in a labeled sticky note, meaning we do this step next
+    let checkin_days: Vec<i64> = get_rule_json("daily_checkin")
+        .await
+        .and_then(|v| {
+            v.get("days")
+                .and_then(|d| d.as_array().map(|arr| arr.iter().filter_map(|x| x.as_i64()).collect()))
+        })
+        .filter(|v: &Vec<i64>| v.len() == 7)
+        .unwrap_or_else(|| vec![5, 7, 9, 12, 14, 17, 20]);
+    let rewards = checkin_days; // Save this info in a labeled sticky note, meaning we do this step next
 
     let result = db::transaction(async |_| {
         // Save this info in a labeled sticky note, meaning we do this step next
@@ -418,13 +426,47 @@ pub async fn start_ad(req: Request) -> laravel::Result<Response> {
         ) // Do this step, meaning we do this step next
         .await?; // Wait patiently until the task finishes, meaning we do this step next
 
+    let ad_pts = get_rule_json("rewarded_ad")
+        .await
+        .and_then(|v| v.get("points").and_then(|x| x.as_i64()))
+        .unwrap_or(10);
+    let ext_id = ad.external_ad_id.clone();
+    db::transaction(async |_| {
+        let wallet_id: i64 = db::table("wallets")
+            .filter(col("user_id").eq(user_id))
+            .select(["id"])
+            .first()
+            .await?
+            .ok_or_else(|| laravel::Error::msg("wallet not found"))?;
+        let event_id = format!("ad:{ext_id}");
+        credit_points(
+            wallet_id,
+            ad_pts,
+            &event_id,
+            "Rewarded ad completion",
+            None,
+            true,
+            90,
+        )
+        .await
+        .map_err(|e| laravel::Error::msg(e.to_string()))?;
+        db::table("ad_views")
+            .filter(col("id").eq(ad_view_id as i64))
+            .update(values! {
+                "status": "credited",
+                "confirmed_at": laravel::time::Timestamp::now(),
+            })
+            .await?;
+        Ok::<(), laravel::Error>(())
+    })
+    .await?;
+
     Ok(Response::new(laravel::http::Json(
         json!({ // Send the final answer back to the screen, meaning we do this step next
             "ad_view_id": ad_view_id, // Do this step, meaning we do this step next
             "provider": ad.provider, // Do this step, meaning we do this step next
             "external_ad_id": ad.external_ad_id, // Do this step, meaning we do this step next
             "reward_points": ad.reward_points, // Do this step, meaning we do this step next
-            "signature": ad.signature,
         }),
     ))) // Do this step, meaning we do this step next
 } // Close the box for this step, meaning we do this step next
@@ -557,6 +599,7 @@ pub async fn redeem_episode(req: Request) -> laravel::Result<Response> {
         .with_status(400)); // Stop here and send this answer back right away, meaning we do this step next
     }; // Close the box for this step, meaning we do this step next
 
+    let scoped_key = format!("u{user_id}:{idempotency_key}");
     let input: RedeemInput = req.json()?; // Unpack the box of data the user sent us, meaning we do this step next
 
     let result = db::transaction(async |_| {
@@ -567,6 +610,17 @@ pub async fn redeem_episode(req: Request) -> laravel::Result<Response> {
             .first() // Grab just the first matching row, meaning we do this step next
             .await? // Wait patiently until the task finishes, meaning we do this step next
             .ok_or_else(|| laravel::Error::msg("wallet not found"))?; // Do this step, meaning we do this step next
+
+        let already_unlocked = db::table("episode_unlocks")
+            .filter(col("user_id").eq(user_id))
+            .filter(col("episode_id").eq(input.episode_id))
+            .select(["id"])
+            .first::<i64>()
+            .await?
+            .is_some();
+        if already_unlocked {
+            return Err(laravel::Error::msg("already unlocked"));
+        }
 
         let season_id: Option<i64> = db::table("episodes") // Do this step, meaning we do this step next
             .filter(col("id").eq(input.episode_id)) // Do this step, meaning we do this step next
@@ -586,30 +640,67 @@ pub async fn redeem_episode(req: Request) -> laravel::Result<Response> {
             None // Do this step, meaning we do this step next
         }; // Close the box for this step, meaning we do this step next
 
-        let cost: i64 = if let Some(did) = drama_id {
-            // Save this info in a labeled sticky note, meaning we do this step next
-            db::table("dramas") // Do this step, meaning we do this step next
-                .filter(col("id").eq(did)) // Do this step, meaning we do this step next
-                .select(["unlock_cost_points"]) // Do this step, meaning we do this step next
-                .first() // Grab just the first matching row, meaning we do this step next
-                .await? // Wait patiently until the task finishes, meaning we do this step next
-                .unwrap_or(60) // Do this step, meaning we do this step next
+        #[derive(db::FromRow)]
+        struct DramaCostRow {
+            is_premium: bool,
+            unlock_cost_points: i64,
+        }
+        let drama_info: Option<DramaCostRow> = if let Some(did) = drama_id {
+            db::table("dramas")
+                .filter(col("id").eq(did))
+                .select(["is_premium", "unlock_cost_points"])
+                .first()
+                .await?
         } else {
-            // Do this step, meaning we do this step next
-            60 // Do this step, meaning we do this step next
-        }; // Close the box for this step, meaning we do this step next
+            None
+        };
+        let Some(d_info) = drama_info else {
+            return Err(laravel::Error::msg("title not found"));
+        };
+        if !d_info.is_premium || d_info.unlock_cost_points <= 0 {
+            return Err(laravel::Error::msg("title is already free"));
+        }
+        let cost = d_info.unlock_cost_points;
 
-        spend_points_fifo(
+        let res = spend_points_fifo(
             // Do this step, meaning we do this step next
             user_id,                                         // Do this step, meaning we do this step next
             wallet_id,                                       // Do this step, meaning we do this step next
             input.episode_id,                                // Do this step, meaning we do this step next
             cost,                                            // Do this step, meaning we do this step next
-            &idempotency_key,                                // Do this step, meaning we do this step next
+            &scoped_key,                                     // Do this step, meaning we do this step next
             &format!("Unlock episode {}", input.episode_id), // Do this step, meaning we do this step next
         ) // Do this step, meaning we do this step next
         .await // Wait patiently until the task finishes, meaning we do this step next
-        .map_err(|e| laravel::Error::msg(e.to_string())) // Do this step, meaning we do this step next
+        .map_err(|e| laravel::Error::msg(e.to_string()))?; // Do this step, meaning we do this step next
+
+        if let Some(did) = drama_id {
+            let season_ids: Vec<i64> = db::table("seasons")
+                .filter(col("drama_id").eq(did))
+                .select(["id"])
+                .get()
+                .await?;
+            for sid in season_ids {
+                let ep_ids: Vec<i64> = db::table("episodes")
+                    .filter(col("season_id").eq(sid))
+                    .select(["id"])
+                    .get()
+                    .await?;
+                for ep_id in ep_ids {
+                    if ep_id != input.episode_id {
+                        let _ = db::table("episode_unlocks")
+                            .insert(values! {
+                                "user_id": user_id,
+                                "episode_id": ep_id,
+                                "redemption_id": res.redemption_id,
+                            })
+                            .await;
+                    }
+                }
+            }
+        }
+
+        Ok(res)
     }) // Do this step, meaning we do this step next
     .await; // Wait patiently until the task finishes, meaning we do this step next
 

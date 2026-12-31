@@ -71,7 +71,12 @@ export default function AdminEditDramaPage() {
                     title: drama.title,
                     description: drama.description || null,
                     thumbnail_url: drama.thumbnail_url || null,
-                    movie_url: null,
+                    movie_url:
+                        drama.content_type !== 'series'
+                            ? ((drama as { movie_url?: string | null }).movie_url ??
+                              episodes[0]?.hls_manifest_key ??
+                              null)
+                            : null,
                     is_premium: drama.is_premium ?? false,
                     unlock_cost_points: drama.unlock_cost_points ?? 60,
                 }),
@@ -176,6 +181,21 @@ export default function AdminEditDramaPage() {
                             required
                         />
                     </label>
+                    {drama.content_type !== 'series' && (
+                        <label className="field-label">
+                            Video URL
+                            <TextInput
+                                type="text"
+                                value={
+                                    (drama as { movie_url?: string | null }).movie_url ??
+                                    episodes[0]?.hls_manifest_key ??
+                                    ''
+                                }
+                                onChange={(e) => setDrama({ ...drama, movie_url: e.target.value } as typeof drama)}
+                                placeholder="https://..."
+                            />
+                        </label>
+                    )}
                     <label className="field-label">
                         Description
                         <TextArea
