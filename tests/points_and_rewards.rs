@@ -386,15 +386,16 @@ async fn referral_monthly_limit_caps_at_5(_app: Application) {
 async fn streak_resets_after_day_7_and_blocks_double_checkin(app: Application) {
     // Define an async function, like a task that can wait for the database without freezing
     let (uid, _wid) = seed_user_and_wallet("streak@gmail.com").await; // Create a variable, like saving a value in a labeled box
+    let tok = app::modules::auth::token::sign_user_id(uid);
 
     app.post("/api/v1/rewards/check-in") // Execute this step, like running the next instruction in the recipe
-        .header("x-user-id", uid.to_string()) // Execute this step, like running the next instruction in the recipe
+        .header("authorization", format!("Bearer {tok}")) // Execute this step, like running the next instruction in the recipe
         .await // Wait for the async database call, like pausing until the answer comes back
         .assert_ok() // Check that the result matches what we expected, like grading a test
         .assert_json(json!({ "streak_day": 1, "points_earned": 5 })); // Check that the result matches what we expected, like grading a test
 
     app.post("/api/v1/rewards/check-in") // Execute this step, like running the next instruction in the recipe
-        .header("x-user-id", uid.to_string()) // Execute this step, like running the next instruction in the recipe
+        .header("authorization", format!("Bearer {tok}")) // Execute this step, like running the next instruction in the recipe
         .await // Wait for the async database call, like pausing until the answer comes back
         .assert_status(400); // Check that the result matches what we expected, like grading a test
 } // End of the code block, like closing the folder
