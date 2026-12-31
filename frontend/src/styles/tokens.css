@@ -1,39 +1,40 @@
 :root {
-  --bg-deep: #070B2A;        /* page background, darkest */
-  --bg-mid: #12164A;         /* panels, sections, gradient end */
-  --surface: #151A52;        /* cards, modals */
-  --surface-raised: #1D2366; /* hover/elevated surfaces */
-  --border: rgba(120,140,255,0.22);
-  --blue: #2F6BFF;           /* primary interactive colour, links, focus rings */
-  --violet: #6A2BD9;         /* secondary glow, gradients */
-  --cyan: #1FC8C8;           /* gradient start */
-  --azure: #2A8CF0;          /* gradient middle */
-  --magenta: #E0408F;        /* gradient end */
-  --orange: #FF9A1F;         /* highlight accent: key numbers, points, "+" marks, primary CTA */
-  --red: #F0442B;            /* badges, live/new tags, destructive actions */
-  --gold: #B8A27A;           /* premium/prime badges, locked/unlockable episodes */
-  --text: #FFFFFF;
-  --text-muted: #A9B0D6;
-  --brand-gradient: linear-gradient(90deg, var(--cyan), var(--azure) 50%, var(--magenta));
-  --page-gradient: radial-gradient(1200px 600px at 85% 100%, rgba(106,43,217,0.45), transparent 60%),
-                   radial-gradient(900px 500px at 10% 0%, rgba(47,107,255,0.30), transparent 60%),
-                   linear-gradient(180deg, var(--bg-deep), var(--bg-mid));
+    --bg-deep: #070b2a; /* page background, darkest */
+    --bg-mid: #12164a; /* panels, sections, gradient end */
+    --surface: #151a52; /* cards, modals */
+    --surface-raised: #1d2366; /* hover/elevated surfaces */
+    --border: rgba(120, 140, 255, 0.22);
+    --blue: #2f6bff; /* primary interactive colour, links, focus rings */
+    --violet: #6a2bd9; /* secondary glow, gradients */
+    --cyan: #1fc8c8; /* gradient start */
+    --azure: #2a8cf0; /* gradient middle */
+    --magenta: #e0408f; /* gradient end */
+    --orange: #ff9a1f; /* highlight accent: key numbers, points, "+" marks, primary CTA */
+    --red: #f0442b; /* badges, live/new tags, destructive actions */
+    --gold: #b8a27a; /* premium/prime badges, locked/unlockable episodes */
+    --text: #ffffff;
+    --text-muted: #a9b0d6;
+    --brand-gradient: linear-gradient(90deg, var(--cyan), var(--azure) 50%, var(--magenta));
+    --page-gradient:
+        radial-gradient(1200px 600px at 85% 100%, rgba(106, 43, 217, 0.45), transparent 60%),
+        radial-gradient(900px 500px at 10% 0%, rgba(47, 107, 255, 0.3), transparent 60%),
+        linear-gradient(180deg, var(--bg-deep), var(--bg-mid));
 
-  --page-streaks: repeating-linear-gradient(
-      45deg,
-      transparent 0 42px,
-      rgba(47, 107, 255, 0.16) 42px 43px,
-      transparent 43px 86px,
-      rgba(106, 43, 217, 0.14) 86px 87px,
-      transparent 87px 140px
+    --page-streaks: repeating-linear-gradient(
+        45deg,
+        transparent 0 42px,
+        rgba(47, 107, 255, 0.16) 42px 43px,
+        transparent 43px 86px,
+        rgba(106, 43, 217, 0.14) 86px 87px,
+        transparent 87px 140px
     );
-  --gold-gradient: linear-gradient(135deg, #D8C79E, #8F7B55);
-  --glow-orange: 0 0 20px rgba(255, 154, 31, 0.35);
-  --glow-blue: 0 0 18px rgba(47, 107, 255, 0.45);
-  --glow-poster: 0 12px 32px rgba(47, 107, 255, 0.32), 0 0 24px rgba(106, 43, 217, 0.28);
-  --focus-glow: 0 0 0 4px rgba(47, 107, 255, 0.28);
-  --shadow-soft: 0 16px 40px rgba(7, 11, 42, 0.45);
-  --banner-red: color-mix(in srgb, var(--red) 18%, var(--surface));
-  --nav-scrolled: color-mix(in srgb, var(--bg-deep) 84%, transparent);
-  --meter-track: var(--bg-mid);
+    --gold-gradient: linear-gradient(135deg, #d8c79e, #8f7b55);
+    --glow-orange: 0 0 20px rgba(255, 154, 31, 0.35);
+    --glow-blue: 0 0 18px rgba(47, 107, 255, 0.45);
+    --glow-poster: 0 12px 32px rgba(47, 107, 255, 0.32), 0 0 24px rgba(106, 43, 217, 0.28);
+    --focus-glow: 0 0 0 4px rgba(47, 107, 255, 0.28);
+    --shadow-soft: 0 16px 40px rgba(7, 11, 42, 0.45);
+    --banner-red: color-mix(in srgb, var(--red) 18%, var(--surface));
+    --nav-scrolled: color-mix(in srgb, var(--bg-deep) 84%, transparent);
+    --meter-track: var(--bg-mid);
 }

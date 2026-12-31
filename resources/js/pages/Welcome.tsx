@@ -110,9 +110,7 @@ export default function Welcome() {
                     <form onSubmit={handleCalculate} className="space-y-4">
                         <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label className="block text-xs text-slate-400 mb-1">
-                                    Left Operand
-                                </label>
+                                <label className="block text-xs text-slate-400 mb-1">Left Operand</label>
                                 <input
                                     type="number"
                                     step="any"
@@ -123,9 +121,7 @@ export default function Welcome() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs text-slate-400 mb-1">
-                                    Right Operand
-                                </label>
+                                <label className="block text-xs text-slate-400 mb-1">Right Operand</label>
                                 <input
                                     type="number"
                                     step="any"
@@ -171,9 +167,7 @@ export default function Welcome() {
 
                     {result !== null && !error && (
                         <div className="rounded-lg bg-slate-800/80 border border-slate-700 px-4 py-3 flex items-center justify-between">
-                            <span className="text-xs uppercase tracking-wider text-slate-400">
-                                Result
-                            </span>
+                            <span className="text-xs uppercase tracking-wider text-slate-400">Result</span>
                             <span className="text-2xl font-bold text-indigo-400">{result}</span>
                         </div>
                     )}
@@ -191,8 +185,7 @@ export default function Welcome() {
                                     className="flex items-center justify-between rounded-lg bg-slate-800/60 px-3 py-2 text-sm"
                                 >
                                     <span>
-                                        {item.left_operand}{' '}
-                                        {SYMBOL_MAP[item.operation] ?? item.operation}{' '}
+                                        {item.left_operand} {SYMBOL_MAP[item.operation] ?? item.operation}{' '}
                                         {item.right_operand} ={' '}
                                         <strong className="text-indigo-400">{item.result}</strong>
                                     </span>

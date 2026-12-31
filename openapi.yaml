@@ -1,106 +1,106 @@
 openapi: 3.1.0
 info:
-  title: Short-Drama Streaming & Loyalty Points API
-  version: 1.0.0
+    title: Short-Drama Streaming & Loyalty Points API
+    version: 1.0.0
 servers:
-  - url: http://localhost:8000/api/v1
+    - url: http://localhost:8000/api/v1
 paths:
-  /auth/register:
-    post:
-      summary: Register account and create zero-balance wallet
-      responses:
-        "201": { description: Created }
-  /auth/login:
-    post:
-      summary: Login
-      responses:
-        "200": { description: OK }
-  /profile:
-    get:
-      summary: Get user profile
-      responses:
-        "200": { description: OK }
-    patch:
-      summary: Update profile and timezone
-      responses:
-        "200": { description: OK }
-  /genres:
-    get:
-      summary: List genres
-      responses:
-        "200": { description: OK }
-  /dramas:
-    get:
-      summary: Browse and search dramas
-      responses:
-        "200": { description: OK }
-  /dramas/{slug}:
-    get:
-      summary: Drama detail with seasons
-      responses:
-        "200": { description: OK }
-  /episodes/{id}/playback:
-    get:
-      summary: Get short-lived signed HLS URL
-      responses:
-        "200": { description: OK }
-  /episodes/{id}/progress:
-    post:
-      summary: Update watch progress and award completion points (>=80%)
-      responses:
-        "200": { description: OK }
-  /wallet:
-    get:
-      summary: Get wallet balance, pending, and expiring-soon points
-      responses:
-        "200": { description: OK }
-  /wallet/history:
-    get:
-      summary: Get append-only point ledger history
-      responses:
-        "200": { description: OK }
-  /rewards/check-in:
-    post:
-      summary: Claim daily check-in (7-day streak)
-      responses:
-        "200": { description: OK }
-  /rewards/ads/start:
-    post:
-      summary: Start opt-in rewarded ad
-      responses:
-        "200": { description: OK }
-  /rewards/redeem:
-    post:
-      summary: Unlock premium episode with points (Idempotency-Key required)
-      responses:
-        "200": { description: OK }
-  /internal/ads/callback:
-    post:
-      summary: Server-to-server ad confirmation callback
-      responses:
-        "200": { description: OK }
-  /admin/rules/{code}:
-    patch:
-      summary: Update reward rule config
-      responses:
-        "200": { description: OK }
-  /admin/adjustments:
-    post:
-      summary: Request manual balance adjustment (>1000 requires second approver)
-      responses:
-        "200": { description: OK }
-  /admin/fraud/queue:
-    get:
-      summary: List pending fraud signals
-      responses:
-        "200": { description: OK }
-  /admin/reports/daily:
-    get:
-      summary: Daily liability and budget report
-      responses:
-        "200": { description: OK }
-  /admin/reports/weekly:
-    get:
-      summary: Weekly A/B group report
-      responses:
-        "200": { description: OK }
+    /auth/register:
+        post:
+            summary: Register account and create zero-balance wallet
+            responses:
+                '201': { description: Created }
+    /auth/login:
+        post:
+            summary: Login
+            responses:
+                '200': { description: OK }
+    /profile:
+        get:
+            summary: Get user profile
+            responses:
+                '200': { description: OK }
+        patch:
+            summary: Update profile and timezone
+            responses:
+                '200': { description: OK }
+    /genres:
+        get:
+            summary: List genres
+            responses:
+                '200': { description: OK }
+    /dramas:
+        get:
+            summary: Browse and search dramas
+            responses:
+                '200': { description: OK }
+    /dramas/{slug}:
+        get:
+            summary: Drama detail with seasons
+            responses:
+                '200': { description: OK }
+    /episodes/{id}/playback:
+        get:
+            summary: Get short-lived signed HLS URL
+            responses:
+                '200': { description: OK }
+    /episodes/{id}/progress:
+        post:
+            summary: Update watch progress and award completion points (>=80%)
+            responses:
+                '200': { description: OK }
+    /wallet:
+        get:
+            summary: Get wallet balance, pending, and expiring-soon points
+            responses:
+                '200': { description: OK }
+    /wallet/history:
+        get:
+            summary: Get append-only point ledger history
+            responses:
+                '200': { description: OK }
+    /rewards/check-in:
+        post:
+            summary: Claim daily check-in (7-day streak)
+            responses:
+                '200': { description: OK }
+    /rewards/ads/start:
+        post:
+            summary: Start opt-in rewarded ad
+            responses:
+                '200': { description: OK }
+    /rewards/redeem:
+        post:
+            summary: Unlock premium episode with points (Idempotency-Key required)
+            responses:
+                '200': { description: OK }
+    /internal/ads/callback:
+        post:
+            summary: Server-to-server ad confirmation callback
+            responses:
+                '200': { description: OK }
+    /admin/rules/{code}:
+        patch:
+            summary: Update reward rule config
+            responses:
+                '200': { description: OK }
+    /admin/adjustments:
+        post:
+            summary: Request manual balance adjustment (>1000 requires second approver)
+            responses:
+                '200': { description: OK }
+    /admin/fraud/queue:
+        get:
+            summary: List pending fraud signals
+            responses:
+                '200': { description: OK }
+    /admin/reports/daily:
+        get:
+            summary: Daily liability and budget report
+            responses:
+                '200': { description: OK }
+    /admin/reports/weekly:
+        get:
+            summary: Weekly A/B group report
+            responses:
+                '200': { description: OK }
