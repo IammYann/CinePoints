@@ -426,11 +426,67 @@ pub async fn start_ad(req: Request) -> laravel::Result<Response> {
         ) // Do this step, meaning we do this step next
         .await?; // Wait patiently until the task finishes, meaning we do this step next
 
+    Ok(Response::new(laravel::http::Json(
+        json!({ // Send the final answer back to the screen, meaning we do this step next
+            "ad_view_id": ad_view_id, // Do this step, meaning we do this step next
+            "provider": ad.provider, // Do this step, meaning we do this step next
+            "external_ad_id": ad.external_ad_id, // Do this step, meaning we do this step next
+            "reward_points": ad.reward_points, // Do this step, meaning we do this step next
+        }),
+    ))) // Do this step, meaning we do this step next
+} // Close the box for this step, meaning we do this step next
+
+#[laravel::input]
+pub struct CompleteAdInput {
+    pub external_ad_id: String,
+}
+
+pub async fn complete_ad(req: Request) -> laravel::Result<Response> {
+    let user_id = match crate::modules::auth::token::require_user_id(&req) {
+        Ok(id) => id,
+        Err(resp) => return Ok(resp),
+    };
+    let input: CompleteAdInput = req.json()?;
+
+    #[derive(db::FromRow)]
+    struct AdCompleteRow {
+        id: i64,
+        user_id: i64,
+        status: String,
+        started_at: laravel::time::Timestamp,
+    }
+
+    let ad_view: Option<AdCompleteRow> = db::table("ad_views")
+        .filter(col("external_ad_id").eq(input.external_ad_id.as_str()))
+        .select(["id", "user_id", "status", "started_at"])
+        .first()
+        .await?;
+
+    let Some(ad_view) = ad_view else {
+        return Ok(Response::new(laravel::http::Json(json!({ "error": "ad_view not found" }))).with_status(404));
+    };
+
+    if ad_view.user_id != user_id {
+        return Ok(Response::new(laravel::http::Json(json!({ "error": "Forbidden" }))).with_status(403));
+    }
+
+    if ad_view.status == "credited" {
+        return Ok(Response::new(laravel::http::Json(json!({ "status": "already_credited" }))));
+    }
+
+    let elapsed = laravel::time::Timestamp::now().as_second() - ad_view.started_at.as_second();
+    if elapsed < 3 {
+        return Ok(Response::new(laravel::http::Json(
+            json!({ "error": "Ad not watched long enough" }),
+        ))
+        .with_status(400));
+    }
+
     let ad_pts = get_rule_json("rewarded_ad")
         .await
         .and_then(|v| v.get("points").and_then(|x| x.as_i64()))
         .unwrap_or(10);
-    let ext_id = ad.external_ad_id.clone();
+
     db::transaction(async |_| {
         let wallet_id: i64 = db::table("wallets")
             .filter(col("user_id").eq(user_id))
@@ -438,7 +494,7 @@ pub async fn start_ad(req: Request) -> laravel::Result<Response> {
             .first()
             .await?
             .ok_or_else(|| laravel::Error::msg("wallet not found"))?;
-        let event_id = format!("ad:{ext_id}");
+        let event_id = format!("ad:{}", input.external_ad_id);
         credit_points(
             wallet_id,
             ad_pts,
@@ -451,7 +507,7 @@ pub async fn start_ad(req: Request) -> laravel::Result<Response> {
         .await
         .map_err(|e| laravel::Error::msg(e.to_string()))?;
         db::table("ad_views")
-            .filter(col("id").eq(ad_view_id as i64))
+            .filter(col("id").eq(ad_view.id))
             .update(values! {
                 "status": "credited",
                 "confirmed_at": laravel::time::Timestamp::now(),
@@ -462,14 +518,9 @@ pub async fn start_ad(req: Request) -> laravel::Result<Response> {
     .await?;
 
     Ok(Response::new(laravel::http::Json(
-        json!({ // Send the final answer back to the screen, meaning we do this step next
-            "ad_view_id": ad_view_id, // Do this step, meaning we do this step next
-            "provider": ad.provider, // Do this step, meaning we do this step next
-            "external_ad_id": ad.external_ad_id, // Do this step, meaning we do this step next
-            "reward_points": ad.reward_points, // Do this step, meaning we do this step next
-        }),
-    ))) // Do this step, meaning we do this step next
-} // Close the box for this step, meaning we do this step next
+        json!({ "status": "credited", "points_earned": ad_pts }),
+    )))
+}
 
 // Async HTTP/service handler `ad_callback`: processes the request and returns a JSON response or Result., meaning we pack the answer as JSON and send it to the screen
 pub async fn ad_callback(req: Request) -> laravel::Result<Response> {

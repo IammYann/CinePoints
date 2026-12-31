@@ -28,6 +28,7 @@ pub fn routes(route: &mut Router) {
         v1.get("/referrals", rewards::handlers::referral_summary); // Register a GET route, like letting the user ask to read data
         v1.post("/rewards/check-in", rewards::handlers::claim_checkin); // Register a POST route, like letting the user send new data or trigger an action
         v1.post("/rewards/ads/start", rewards::handlers::start_ad); // Register a POST route, like letting the user send new data or trigger an action
+        v1.post("/rewards/ads/complete", rewards::handlers::complete_ad);
         v1.post("/rewards/redeem", rewards::handlers::redeem_episode); // Register a POST route, like letting the user send new data or trigger an action
 
         v1.post("/internal/ads/callback", rewards::handlers::ad_callback); // Register a POST route, like letting the user send new data or trigger an action
