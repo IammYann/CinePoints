@@ -245,12 +245,30 @@ pub async fn update_progress(req: Request) -> laravel::Result<Response> {
                             .await? // Wait patiently until the task finishes, meaning we do this step next
                             .is_some(); // Do this step, meaning we do this step next
 
-                        if today_ep_rewards < 10 && !already_credited {
+                        let ep_rule_raw: Option<String> = db::table("reward_rules")
+                            .filter(col("code").eq("episode_complete"))
+                            .filter(col("is_active").eq(true))
+                            .select(["config_json"])
+                            .first()
+                            .await
+                            .ok()
+                            .flatten();
+                        let ep_rule = ep_rule_raw.and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok());
+                        let ep_max_per_day = ep_rule
+                            .as_ref()
+                            .and_then(|v| v.get("max_per_day").and_then(|x| x.as_u64()))
+                            .unwrap_or(10);
+
+                        if today_ep_rewards < ep_max_per_day && !already_credited {
+                            let ep_pts = ep_rule
+                                .as_ref()
+                                .and_then(|v| v.get("points").and_then(|x| x.as_i64()))
+                                .unwrap_or(3);
                             // Ask a yes/no question before moving on, meaning we do this step next
                             credit_points(
                                 // Do this step, meaning we do this step next
                                 wallet_id,                   // Do this step, meaning we do this step next
-                                3,                           // Do this step, meaning we do this step next
+                                ep_pts,                      // Do this step, meaning we do this step next
                                 &event_id,                   // Do this step, meaning we do this step next
                                 "Episode completion reward", // Do this step, meaning we do this step next
                                 None,                        // Do this step, meaning we do this step next
@@ -259,7 +277,7 @@ pub async fn update_progress(req: Request) -> laravel::Result<Response> {
                             ) // Do this step, meaning we do this step next
                             .await // Wait patiently until the task finishes, meaning we do this step next
                             .map_err(|e| laravel::Error::msg(e.to_string()))?; // Do this step, meaning we do this step next
-                            points_earned += 3; // Do this step, meaning we do this step next
+                            points_earned += ep_pts; // Do this step, meaning we do this step next
                         } // Close the box for this step, meaning we do this step next
                     } // Close the box for this step, meaning we do this step next
 
@@ -280,12 +298,31 @@ pub async fn update_progress(req: Request) -> laravel::Result<Response> {
                             .await? // Wait patiently until the task finishes, meaning we do this step next
                             .is_some(); // Do this step, meaning we do this step next
 
-                        if today_season_rewards == 0 && !season_already_credited {
+                        let season_rule_raw: Option<String> = db::table("reward_rules")
+                            .filter(col("code").eq("season_complete"))
+                            .filter(col("is_active").eq(true))
+                            .select(["config_json"])
+                            .first()
+                            .await
+                            .ok()
+                            .flatten();
+                        let season_rule =
+                            season_rule_raw.and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok());
+                        let season_max_per_day = season_rule
+                            .as_ref()
+                            .and_then(|v| v.get("max_per_day").and_then(|x| x.as_u64()))
+                            .unwrap_or(1);
+
+                        if today_season_rewards < season_max_per_day && !season_already_credited {
+                            let season_pts = season_rule
+                                .as_ref()
+                                .and_then(|v| v.get("points").and_then(|x| x.as_i64()))
+                                .unwrap_or(50);
                             // Ask a yes/no question before moving on, meaning we do this step next
                             credit_points(
                                 // Do this step, meaning we do this step next
                                 wallet_id,        // Do this step, meaning we do this step next
-                                50,               // Do this step, meaning we do this step next
+                                season_pts,       // Do this step, meaning we do this step next
                                 &season_event_id, // Do this step, meaning we do this step next
                                 "Full season / movie completion bonus", // Do this step, meaning we do this step next
                                 None,             // Do this step, meaning we do this step next
@@ -294,7 +331,7 @@ pub async fn update_progress(req: Request) -> laravel::Result<Response> {
                             ) // Do this step, meaning we do this step next
                             .await // Wait patiently until the task finishes, meaning we do this step next
                             .map_err(|e| laravel::Error::msg(e.to_string()))?; // Do this step, meaning we do this step next
-                            points_earned += 50; // Do this step, meaning we do this step next
+                            points_earned += season_pts; // Do this step, meaning we do this step next
                         } // Close the box for this step, meaning we do this step next
                     } // Close the box for this step, meaning we do this step next
                 } // Close the box for this step, meaning we do this step next

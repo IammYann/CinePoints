@@ -78,7 +78,6 @@ export default function RewardsPage() {
     };
 
     const watchAd = async () => {
-        if (!adOptIn) return;
         try {
             const start = await apiFetch<{ external_ad_id: string; reward_points: number }>('/rewards/ads/start', {
                 method: 'POST',
@@ -210,13 +209,8 @@ export default function RewardsPage() {
                 >
                     Daily Check-in (5-20 pts)
                 </button>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={adOptIn} onChange={(e) => setAdOptIn(e.target.checked)} />
-                    Opt-in to watch an ad (+10 pts, max 5/day)
-                </label>
                 <button
                     onClick={watchAd}
-                    disabled={!adOptIn}
                     style={{
                         background: 'transparent',
                         color: '#FFFFFF',
@@ -224,11 +218,11 @@ export default function RewardsPage() {
                         borderRadius: '9999px',
                         padding: '0.65rem 1.4rem',
                         fontWeight: 600,
-                        cursor: adOptIn ? 'pointer' : 'not-allowed',
-                        opacity: adOptIn ? 1 : 0.5,
+                        cursor: 'pointer',
                     }}
                 >
-                    Watch Ad (+10 pts)
+                    Watch Ad (+{(wallet as { ad_points?: number } | null)?.ad_points ?? 10} pts, max{' '}
+                    {(wallet as { ad_max_per_day?: number } | null)?.ad_max_per_day ?? 5}/day)
                 </button>
             </section>
 
@@ -265,7 +259,10 @@ export default function RewardsPage() {
                                 marginBottom: '0.75rem',
                             }}
                         >
-                            <strong>Watch full ad to earn +{activeAd.reward_points} pts</strong>
+                            <strong>
+                                Watch full ad to earn +
+                                {(wallet as { ad_points?: number } | null)?.ad_points ?? activeAd.reward_points} pts
+                            </strong>
                             <button onClick={closeAdEarly} disabled={adCompleting}>
                                 Close
                             </button>
@@ -290,7 +287,9 @@ export default function RewardsPage() {
 
             {referral && (
                 <section className="card" style={{ padding: '1rem', marginBottom: '1.5rem' }}>
-                    <h2 style={{ marginTop: 0 }}>Refer a Friend (+70 pts)</h2>
+                    <h2 style={{ marginTop: 0 }}>
+                        Refer a Friend (+{(wallet as { referral_points?: number } | null)?.referral_points ?? 70} pts)
+                    </h2>
                     <p>
                         Successful referrals this month:{' '}
                         <strong>

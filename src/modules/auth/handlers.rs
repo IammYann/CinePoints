@@ -371,15 +371,45 @@ pub async fn verify_email(req: Request) -> laravel::Result<Response> {
                             .count()
                             .await?;
 
-                        if monthly_count < 5 {
+                        let ref_rule_raw: Option<String> = db::table("reward_rules")
+                            .filter(col("code").eq("referral_bonus"))
+                            .filter(col("is_active").eq(true))
+                            .select(["config_json"])
+                            .first()
+                            .await
+                            .ok()
+                            .flatten();
+                        let ref_rule = ref_rule_raw.and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok());
+                        let monthly_limit = ref_rule
+                            .as_ref()
+                            .and_then(|v| {
+                                v.get("max_per_month")
+                                    .or_else(|| v.get("max_per_day"))
+                                    .and_then(|x| x.as_u64())
+                            })
+                            .unwrap_or(5);
+
+                        if monthly_count < monthly_limit {
                             if let Some(ref_wallet_id) = db::table("wallets")
                                 .filter(col("user_id").eq(ref_id))
                                 .select(["id"])
                                 .first::<i64>()
                                 .await?
                             {
+                                let ref_pts_raw: Option<String> = db::table("reward_rules")
+                                    .filter(col("code").eq("referral_bonus"))
+                                    .filter(col("is_active").eq(true))
+                                    .select(["config_json"])
+                                    .first()
+                                    .await
+                                    .ok()
+                                    .flatten();
+                                let ref_pts = ref_pts_raw
+                                    .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+                                    .and_then(|v| v.get("points").and_then(|x| x.as_i64()))
+                                    .unwrap_or(70);
                                 let event_id = format!("referral:{ref_id}:{uid}");
-                                credit_points(ref_wallet_id, 70, &event_id, "Referral bonus", None, true, 90)
+                                credit_points(ref_wallet_id, ref_pts, &event_id, "Referral bonus", None, true, 90)
                                     .await
                                     .map_err(|e| laravel::Error::msg(e.to_string()))?;
 
@@ -387,7 +417,7 @@ pub async fn verify_email(req: Request) -> laravel::Result<Response> {
                                     .insert(values! {
                                         "referrer_id": ref_id,
                                         "referred_user_id": uid,
-                                        "points_awarded": 70_i64,
+                                        "points_awarded": ref_pts,
                                         "created_at": laravel::time::Timestamp::now(),
                                     })
                                     .await?;

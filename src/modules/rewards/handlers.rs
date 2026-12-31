@@ -383,11 +383,16 @@ pub async fn start_ad(req: Request) -> laravel::Result<Response> {
         .count() // Count how many rows match, meaning we do this step next
         .await?; // Wait patiently until the task finishes, meaning we do this step next
 
-    if today_ads >= 5 {
+    let ad_max_per_day = get_rule_json("rewarded_ad")
+        .await
+        .and_then(|v| v.get("max_per_day").and_then(|x| x.as_u64()))
+        .unwrap_or(5);
+
+    if today_ads >= ad_max_per_day {
         // Ask a yes/no question before moving on, meaning we do this step next
         return Ok(Response::new(laravel::http::Json(
             json!({ // Stop here and send this answer back right away, meaning we do this step next
-                "error": "Daily limit of 5 rewarded ads reached" // Do this step, meaning we do this step next
+                "error": format!("Daily limit of {ad_max_per_day} rewarded ads reached") // Do this step, meaning we do this step next
             }),
         )) // Do this step, meaning we do this step next
         .with_status(429)); // Do this step, meaning we do this step next
@@ -475,11 +480,16 @@ pub async fn ad_callback(req: Request) -> laravel::Result<Response> {
         .count() // Count how many rows match, meaning we do this step next
         .await?; // Wait patiently until the task finishes, meaning we do this step next
 
-    if today_ads >= 5 {
+    let ad_max_per_day = get_rule_json("rewarded_ad")
+        .await
+        .and_then(|v| v.get("max_per_day").and_then(|x| x.as_u64()))
+        .unwrap_or(5);
+
+    if today_ads >= ad_max_per_day {
         // Ask a yes/no question before moving on, meaning we do this step next
         return Ok(Response::new(laravel::http::Json(
             json!({ // Stop here and send this answer back right away, meaning we do this step next
-                "error": "Daily limit of 5 rewarded ads reached" // Do this step, meaning we do this step next
+                "error": format!("Daily limit of {ad_max_per_day} rewarded ads reached") // Do this step, meaning we do this step next
             }),
         )) // Do this step, meaning we do this step next
         .with_status(429)); // Do this step, meaning we do this step next
@@ -649,12 +659,21 @@ pub async fn referral_summary(req: Request) -> laravel::Result<Response> {
         new_token // Execute this step, like running the next instruction in the recipe
     }; // End of the code block, like closing the folder
 
+    let monthly_limit = get_rule_json("referral_bonus")
+        .await
+        .and_then(|v| {
+            v.get("max_per_month")
+                .or_else(|| v.get("max_per_day"))
+                .and_then(|x| x.as_u64())
+        })
+        .unwrap_or(5);
+
     Ok(Response::new(laravel::http::Json(
         json!({ // Return success, like handing back the finished result
             "referral_code": token, // Execute this step, like running the next instruction in the recipe
             "referral_link": format!("http://localhost:3000/register?ref={token}"),
             "monthly_count": monthly_count, // Execute this step, like running the next instruction in the recipe
-            "monthly_limit": 5, // Execute this step, like running the next instruction in the recipe
+            "monthly_limit": monthly_limit, // Execute this step, like running the next instruction in the recipe
         }),
     ))) // Execute this step, like running the next instruction in the recipe
 } // End of the code block, like closing the folder
